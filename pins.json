@@ -1,1 +1,33 @@
-{"version":1,"pins":[]}
+{
+  "version": 1,
+  "exportedAt": "2026-12-20T23:40:26.651Z",
+  "pins": [
+    {
+      "id": "8f8a302b-9a35-4916-8f24-a25b97947b39",
+      "lat": 39.4211388,
+      "lng": -77.4570085,
+      "name": "Spinners",
+      "category": "activity",
+      "description": "All you can play arcade games for $20 per day.",
+      "meal": null
+    },
+    {
+      "id": "d46adcee-c6b8-41c4-9456-8660a01e3cf2",
+      "lat": 39.399556,
+      "lng": -77.3466146,
+      "name": "J&P",
+      "category": "food",
+      "description": "Good Cheesesteaks, decent pizza, great chicken parm.",
+      "meal": "dinner"
+    },
+    {
+      "id": "0f61016b-0de2-4da0-91ff-688bae28fce6",
+      "lat": 39.3849911,
+      "lng": -77.4039692,
+      "name": "Anchor Bar",
+      "category": "food",
+      "description": "Awesome wings, Extreme heat is amazing sauce, and really good fries.",
+      "meal": "dinner"
+    }
+  ]
+}
