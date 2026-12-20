@@ -480,3 +480,8 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 .nearby-buttons button[aria-pressed="true"] {background:#426f60;color:white;border-color:#426f60;}
 #nearby-status {font:10px/1.5 'DM Sans',sans-serif;color:#6b7d70;margin:9px 2px 0;}
 @media(max-width:700px) {.nearby-buttons {margin-top:7px;}.nearby-buttons button {padding:7px 4px;font-size:10px;}#places-panel {max-height:49%;}.leaflet-control-zoom {margin-bottom:calc(49dvh + 20px)!important;}}
+
+/* A simple title for the Add a Spot form. */
+.form-intro {padding-top:2px;margin-bottom:25px;}
+#pin-modal-content .form-intro h2 {margin:0;font-size:34px;}
+.popup-heading {align-items:center;}

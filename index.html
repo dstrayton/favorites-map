@@ -62,14 +62,9 @@
     </div>
 
     <div id="pin-modal" class="hidden">
-      <div id="pin-modal-content" role="dialog" aria-modal="true" aria-labelledby="add-spot-title" aria-describedby="add-spot-intro" tabindex="-1">
+      <div id="pin-modal-content" role="dialog" aria-modal="true" aria-labelledby="add-spot-title" tabindex="-1">
         <button id="close-modal" type="button" aria-label="Close add a spot">×</button>
-        <div class="form-intro">
-          <span class="form-heart" aria-hidden="true">♥</span>
-          <p class="form-eyebrow">A NEW FAVORITE</p>
-          <h2 id="add-spot-title">Somewhere worth<br>coming back to<span>.</span></h2>
-          <p id="add-spot-intro">Save the place. Keep the memory.</p>
-        </div>
+        <div class="form-intro"><h2 id="add-spot-title">Add a Spot</h2></div>
 
         <label for="pin-address">Find your place <span class="field-required">Required</span></label>
         <div id="address-wrapper">
@@ -99,17 +94,6 @@
           </div>
           <p>Optional — leave blank for a general food spot.</p>
         </fieldset>
-
-        <label id="rating-label">How much did you love it? <span class="field-required">Optional</span></label>
-        <div class="rating-row"><div id="star-rating" role="group" aria-labelledby="rating-label">
-          <button type="button" class="star" data-value="1" aria-label="1 star" aria-pressed="false">★</button>
-          <button type="button" class="star" data-value="2" aria-label="2 stars" aria-pressed="false">★</button>
-          <button type="button" class="star" data-value="3" aria-label="3 stars" aria-pressed="false">★</button>
-          <button type="button" class="star" data-value="4" aria-label="4 stars" aria-pressed="false">★</button>
-          <button type="button" class="star" data-value="5" aria-label="5 stars" aria-pressed="false">★</button>
-        </div>
-
-        <span id="rating-caption" aria-live="polite">Your first impression</span></div>
 
         <label for="pin-description">The little details <span class="field-required">Optional</span></label>
         <textarea id="pin-description" rows="3" maxlength="20000" placeholder="The dish to order, the view you loved, or why you’d go back…"></textarea>

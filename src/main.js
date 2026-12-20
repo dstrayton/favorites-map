@@ -112,14 +112,12 @@ function escapeHTML(value) {
 }
 let pendingLatLng = null;
 let selectedCategory = null;
-let selectedRating = 0;
 let selectedMeal = null;
 
 const modal = document.getElementById("pin-modal");
 const closeModalBtn = document.getElementById("close-modal");
 const saveBtn = document.getElementById("save-pin-btn");
 const catButtons = document.querySelectorAll(".cat-btn");
-const stars = document.querySelectorAll(".star");
 
 const floatingAddBtn = document.getElementById("floating-add-pin-btn");
 const addressInput = document.getElementById("pin-address");
@@ -257,13 +255,10 @@ function resetForm() {
   addressStatus.className = "";
   hideSuggestions();
   selectedCategory = null;
-  selectedRating = 0;
   selectedMeal = null;
   document.getElementById("meal-options").hidden = true;
   document.querySelectorAll('input[name="meal"]').forEach(input => input.checked = false);
   catButtons.forEach((b) => { b.classList.remove("selected"); b.setAttribute("aria-pressed", "false"); });
-  stars.forEach((s) => { s.classList.remove("selected"); s.setAttribute("aria-pressed", "false"); });
-  document.getElementById("rating-caption").textContent = "Your first impression";
 }
 
 closeModalBtn.addEventListener("click", closeModal);
@@ -281,18 +276,6 @@ catButtons.forEach((btn) => {
 
 document.querySelectorAll('input[name="meal"]').forEach(input => {
   input.addEventListener("change", () => { selectedMeal = input.value; });
-});
-
-// Star rating selection
-stars.forEach((star) => {
-  star.addEventListener("click", () => {
-    selectedRating = parseInt(star.dataset.value);
-    document.getElementById("rating-caption").textContent = ["", "Once was enough", "It was okay", "A good find", "Would go back", "An absolute favorite"][selectedRating];
-    stars.forEach((s) => {
-      s.classList.toggle("selected", s.dataset.value <= selectedRating);
-      s.setAttribute("aria-pressed", String(s.dataset.value == selectedRating));
-    });
-  });
 });
 
 // Save pin
@@ -315,7 +298,6 @@ saveBtn.addEventListener("click", async () => {
     name,
     category: selectedCategory,
     meal: selectedCategory === "food" ? selectedMeal : null,
-    rating: selectedRating,
     description,
   };
 
@@ -344,8 +326,6 @@ function addPinToMap(pin) {
     alt: pin.name,
   }).addTo(map);
 
-  const rating = Math.max(0, Math.min(5, Math.trunc(Number(pin.rating) || 0)));
-  const starsDisplay = "★".repeat(rating) + "☆".repeat(5 - rating);
 
   const visual = placeVisual(pin);
   marker.bindPopup(`
@@ -354,7 +334,6 @@ function addPinToMap(pin) {
         <span class="popup-icon">${placeIcon(pin)}</span>
         <div><span class="popup-category">${visual.label}</span>
           <h2>${escapeHTML(pin.name)}</h2>
-          <span class="popup-stars" aria-label="${rating} out of 5 stars">${starsDisplay}</span>
         </div>
       </div>
       <p class="popup-description">${escapeHTML(pin.description || "A favorite worth coming back to.")}</p>
@@ -467,14 +446,10 @@ function renderPlaces() {
     title.textContent = pin.name;
     const meta = document.createElement("span");
     meta.className = "place-meta";
-    const rating = document.createElement("span");
-    rating.className = "place-stars";
-    rating.textContent = "★".repeat(pin.rating) + "☆".repeat(5 - pin.rating);
-    rating.setAttribute("aria-label", `${pin.rating} out of 5 stars`);
     const category = document.createElement("span");
     category.className = "place-category";
     category.textContent = placeVisual(pin).label;
-    meta.append(rating, category);
+    meta.append(category);
     text.append(title, meta);
     const arrow = document.createElement("span");
     arrow.textContent = "›";

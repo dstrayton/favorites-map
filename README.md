@@ -78,3 +78,7 @@ The form now matches the cream/coral design, with illustrated category cards, op
 On opening, the site asks the browser for location permission. If allowed, it centers near you; if denied, unavailable, or timed out, it stays in Frederick. A late location result will not recenter the map after you have moved it. Location requests require HTTPS (provided by GitHub Pages) or localhost. Coordinates are used for the map view/filter and are not saved to pin storage.
 
 Nearby food and Nearby activities show only saved pins within 10 miles, measured in a straight line, of your detected location. If unavailable they use the map center at the time you click. They clear the search field. All/Food/Activities clear the distance filter. These buttons do not discover unsaved businesses.
+
+## Rating-free interface
+
+Star ratings are removed from the form, sidebar cards, and popups. New pins do not require or save a rating. Existing backups containing ratings still import, and legacy rating fields are retained but are never displayed. The dialog heading is simply Add a Spot. Replace index.html and src/; preserve pins.json.
