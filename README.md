@@ -58,3 +58,7 @@ References: https://docs.github.com/en/pages/getting-started-with-github-pages/c
 ## Updating an existing site
 
 Replace index.html and the src folder with this version. Keep your existing pins.json if you previously uploaded a snapshot. Keep the same repository URL to retain access to browser-saved pins. The palette update does not change storage keys.
+
+## Header and sidebar update
+
+Adds a cream My Spots header without a tagline, backup dropdown, live saved-place cards, search, Food/Activity filters, and a collapsible mobile list. Selecting a card centers its marker and opens the popup. Filters apply to both cards and markers. The basemap style, marker designs and storage format are unchanged. No sample pins are included.

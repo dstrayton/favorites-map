@@ -1,5 +1,9 @@
 import { savePin, loadPins, deletePin, importPins } from "./storage.js";
 
+const placeRecords = new Map();
+let activeFilter = "all";
+let searchText = "";
+
 const map = L.map("map").setView([39.4143, -77.4105], 12);
 
 // Recolor the simple Positron geometry with a warm, restrained palette.
@@ -45,6 +49,7 @@ initializeBasemap().catch(err => {
 async function loadExistingPins() {
   const savedPins = loadPins();
   savedPins.forEach((pin) => addPinToMap(pin));
+  renderPlaces();
 }
 
 loadExistingPins().catch((err) => {
@@ -277,6 +282,9 @@ function addPinToMap(pin) {
     <button class="delete-pin-btn" data-id="${pin.id}">Delete</button>
   `);
 
+  placeRecords.set(pin.id, {pin, marker});
+  renderPlaces();
+
   marker.on("popupopen", () => {
     const btn = marker.getPopup().getElement().querySelector(".delete-pin-btn");
     if (btn) {
@@ -286,6 +294,8 @@ function addPinToMap(pin) {
         try {
           await deletePin(pin.id);
           map.removeLayer(marker);
+          placeRecords.delete(pin.id);
+          renderPlaces();
         } catch (err) {
           console.error(err);
           alert("Could not delete this pin. Please try again.");
@@ -346,3 +356,81 @@ window.addEventListener("storage", (event) => {
   const key = `favorites-map:v1:${new URL("../", import.meta.url).pathname}`;
   if (event.key === key) location.reload();
 });
+
+// Sidebar search and filters share one source of truth with the map markers.
+function renderPlaces() {
+  const list = document.getElementById("place-list");
+  list.replaceChildren();
+  let shown = 0;
+  for (const {pin, marker} of placeRecords.values()) {
+    const matches = (activeFilter === "all" || pin.category === activeFilter) &&
+      `${pin.name} ${pin.description}`.toLowerCase().includes(searchText);
+    if (!matches) {
+      if (map.hasLayer(marker)) map.removeLayer(marker);
+      continue;
+    }
+    if (!map.hasLayer(marker)) marker.addTo(map);
+    shown++;
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = `place-card ${pin.category}`;
+    const badge = document.createElement("span");
+    badge.className = "place-badge";
+    badge.textContent = pin.category === "food" ? "F" : "A";
+    badge.setAttribute("aria-hidden", "true");
+    const text = document.createElement("span");
+    text.className = "place-card-text";
+    const title = document.createElement("strong");
+    title.textContent = pin.name;
+    const meta = document.createElement("span");
+    meta.className = "place-meta";
+    const rating = document.createElement("span");
+    rating.className = "place-stars";
+    rating.textContent = "★".repeat(pin.rating) + "☆".repeat(5 - pin.rating);
+    rating.setAttribute("aria-label", `${pin.rating} out of 5 stars`);
+    const category = document.createElement("span");
+    category.className = "place-category";
+    category.textContent = pin.category === "food" ? "Food" : "Activity";
+    meta.append(rating, category);
+    text.append(title, meta);
+    const arrow = document.createElement("span");
+    arrow.textContent = "›";
+    arrow.className = "place-arrow";
+    card.append(badge, text, arrow);
+    card.addEventListener("click", () => {
+      // Allow room for the floating panel when centering the selected marker.
+      map.setView([pin.lat, pin.lng], Math.max(map.getZoom(), 14));
+      if (window.matchMedia("(min-width: 701px)").matches) map.panBy([-180, 0], {animate:false});
+      marker.openPopup();
+    });
+    list.append(card);
+  }
+  const total = placeRecords.size;
+  document.getElementById("place-count").textContent = shown === total ?
+    `${total} saved ${total === 1 ? "place" : "places"}` : `${shown} of ${total} saved places`;
+  if (!shown) {
+    const empty = document.createElement("p");
+    empty.className = "empty-places";
+    empty.textContent = total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
+    list.append(empty);
+  }
+}
+document.getElementById("place-search").addEventListener("input", event => {
+  searchText = event.target.value.trim().toLowerCase();
+  renderPlaces();
+});
+document.querySelectorAll("[data-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    activeFilter = button.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+    renderPlaces();
+  });
+});
+document.getElementById("toggle-places").addEventListener("click", event => {
+  const content = document.getElementById("places-content");
+  content.hidden = !content.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!content.hidden));
+  event.currentTarget.textContent = content.hidden ? "Show list" : "Hide list";
+});
+L.control.zoom({position:"bottomright"}).addTo(map);
+map.zoomControl.remove();

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
     <title>My Favorite Spots</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="./src/style.css">
@@ -15,23 +15,44 @@
     <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
   </head>
   <body>
-    <div id="topbar">
-      <a href="./" id="home-link">My Spots</a>
-      <h1>The Map</h1>
-    </div>
+    <header id="topbar">
+      <a href="./" id="home-link"><span class="brand-heart" aria-hidden="true">♥</span> My Spots</a>
+      <details id="backup-menu">
+        <summary>↥ &nbsp; Back up my spots</summary>
+        <div id="backup-bar">
+          <p>Saved in this browser. Export regularly to keep a backup.</p>
+          <div class="backup-actions">
+            <button id="export-pins" type="button">Export pins</button>
+            <button id="import-pins" type="button">Import backup</button>
+            <button id="load-repo-pins" type="button">Load GitHub pins</button>
+            <input id="import-file" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+      </details>
+    </header>
 
-    <div id="backup-bar">
-      <span>Saved in this browser · Export regularly to keep a backup.</span>
-      <div class="backup-actions">
-        <button id="export-pins" type="button">Export pins</button>
-        <button id="import-pins" type="button">Import backup</button>
-        <button id="load-repo-pins" type="button">Load GitHub pins</button>
-        <input id="import-file" type="file" accept=".json,application/json" hidden>
-      </div>
-    </div>
     <div id="map-container">
       <div id="map"></div>
-      <button id="floating-add-pin-btn">+ Add Pin</button>
+      <aside id="places-panel" aria-label="Your saved places">
+        <div class="panel-heading">
+          <p class="eyebrow">YOUR PERSONAL COLLECTION</p>
+          <h1>Good places.<br>Great memories<span>.</span></h1>
+          <button id="toggle-places" type="button" aria-expanded="true" aria-controls="places-content">Hide list</button>
+        </div>
+        <div id="places-content">
+          <label class="search-label" for="place-search">Search your saved places</label>
+          <input id="place-search" type="search" placeholder="Find a favorite…" autocomplete="off">
+          <div class="place-filters" role="group" aria-label="Filter places">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="food" aria-pressed="false">Food</button>
+            <button type="button" data-filter="activity" aria-pressed="false">Activities</button>
+          </div>
+          <p id="place-count" aria-live="polite">0 saved places</p>
+          <div id="place-list"></div>
+          <p class="storage-note">Saved on this browser · Back up your favorites</p>
+        </div>
+      </aside>
+      <button id="floating-add-pin-btn">+ Add a spot</button>
     </div>
 
     <div id="pin-modal" class="hidden">
