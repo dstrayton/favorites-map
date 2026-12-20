@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exportedAt": "2026-12-20T23:40:26.651Z",
+  "exportedAt": "2026-12-20T23:46:53.182Z",
   "pins": [
     {
       "id": "8f8a302b-9a35-4916-8f24-a25b97947b39",
@@ -28,6 +28,15 @@
       "category": "food",
       "description": "Awesome wings, Extreme heat is amazing sauce, and really good fries.",
       "meal": "dinner"
+    },
+    {
+      "id": "fa2bb76d-6f0d-4476-ae0a-cb001587fcc8",
+      "lat": 39.3977672,
+      "lng": -77.3342674,
+      "name": "Tree Trekkers",
+      "category": "activity",
+      "description": "Pretty fun ropes course I would recommend",
+      "meal": null
     }
   ]
 }
