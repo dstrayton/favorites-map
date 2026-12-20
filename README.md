@@ -1,6 +1,6 @@
 # My Favorite Spots — GitHub Pages
 
-A personal map with food/activity pins, star ratings, descriptions, address search, and a light gray basemap. No Firebase, Node.js, npm, build step, or API keys.
+A personal map with food/activity pins, star ratings, descriptions, address search, and a warm pastel basemap. No Firebase, Node.js, npm, build step, or API keys.
 
 ## Publish
 
@@ -38,7 +38,7 @@ Open this folder in VS Code. Install Live Server by Ritwick Dey, right-click ind
 
 ## Map and address search
 
-The map uses OpenFreeMap Positron, MapLibre GL JS, and Leaflet. Internet and a browser with WebGL are required. Libraries load from public CDNs. Map data attribution remains visible.
+The map uses a custom warm palette over OpenFreeMap Positron, MapLibre GL JS, and Leaflet. Internet and a browser with WebGL are required. Libraries load from public CDNs. Map data attribution remains visible.
 
 Address lookup uses your previously selected Nominatim public service. Enter an address, click Find (or Enter), and choose a result. Public-service policy prohibits autocomplete; this version sends searches only on explicit action, caches results for the session, and spaces requests at least 1.1 seconds apart. This setup is intended for one user's occasional searches, not a multiuser service. Policy: https://operations.osmfoundation.org/policies/nominatim/
 
@@ -54,3 +54,7 @@ Photos are still unimplemented. The disabled photo picker is labeled accordingly
 - .nojekyll: static Pages publishing
 
 References: https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site
+
+## Updating an existing site
+
+Replace index.html and the src folder with this version. Keep your existing pins.json if you previously uploaded a snapshot. Keep the same repository URL to retain access to browser-saved pins. The palette update does not change storage keys.

@@ -2,11 +2,45 @@ import { savePin, loadPins, deletePin, importPins } from "./storage.js";
 
 const map = L.map("map").setView([39.4143, -77.4105], 12);
 
-// A muted vector basemap keeps personal pins visually prominent.
-L.maplibreGL({
-  style: "https://tiles.openfreemap.org/styles/positron",
-  attribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-}).addTo(map);
+// Recolor the simple Positron geometry with a warm, restrained palette.
+async function initializeBasemap() {
+  const response = await fetch("https://tiles.openfreemap.org/styles/positron");
+  if (!response.ok) throw new Error("The map style could not be loaded.");
+  const style = await response.json();
+  style.layers.forEach(layer => {
+    const tag = `${layer.id} ${layer["source-layer"] || ""}`.toLowerCase();
+    const paint = layer.paint ||= {};
+    if (layer.type === "background") paint["background-color"] = "#faf7ef";
+    if (layer.type === "fill") {
+      if (/water/.test(tag)) paint["fill-color"] = "#c7dfe3";
+      else if (/park|wood|forest|grass|landcover|landuse/.test(tag)) paint["fill-color"] = "#e5ebd8";
+      else if (/building/.test(tag)) paint["fill-color"] = "#eeeade";
+      else paint["fill-color"] = "#f5f1e7";
+    }
+    if (layer.type === "line") {
+      if (/water/.test(tag)) paint["line-color"] = "#c7dfe3";
+      else if (/boundary/.test(tag)) paint["line-color"] = "#d5d3c7";
+      else if (/transportation|road|highway|motorway/.test(tag)) {
+        if (/rail|ferry/.test(tag)) paint["line-color"] = "#dedbd2";
+        else if (/motorway|trunk|primary|secondary|tertiary/.test(tag))
+          paint["line-color"] = /casing/.test(tag) ? "#f3e4b5" : "#f5d889";
+        else paint["line-color"] = /casing/.test(tag) ? "#eae6d9" : "#fffdf7";
+      }
+    }
+    if (layer.type === "symbol" && paint["text-color"] !== undefined) {
+      paint["text-color"] = "#586b72";
+      paint["text-halo-color"] = "#faf8f1";
+    }
+  });
+  L.maplibreGL({
+    style,
+    attribution: '<a href="https://openfreemap.org/">OpenFreeMap</a> &copy; <a href="https://openmaptiles.org/">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+}
+initializeBasemap().catch(err => {
+  console.error(err);
+  alert("The basemap could not load. Check your internet connection and refresh. Your saved pins are unchanged.");
+});
 
 async function loadExistingPins() {
   const savedPins = loadPins();
