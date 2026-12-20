@@ -195,14 +195,30 @@ addressInput.addEventListener("keydown", (event) => {
   }
 });
 
+let previousFocus = null;
 function openModal() {
+  previousFocus = document.activeElement;
   modal.classList.remove("hidden");
+  document.getElementById("topbar").inert = true;
+  document.getElementById("map-container").inert = true;
+  addressInput.focus();
 }
 
 function closeModal() {
   modal.classList.add("hidden");
+  document.getElementById("topbar").inert = false;
+  document.getElementById("map-container").inert = false;
   resetForm();
+  previousFocus?.focus();
 }
+modal.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !saveBtn.disabled) { event.preventDefault(); closeModal(); }
+  if (event.key !== "Tab") return;
+  const focusable = [...modal.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, [tabindex="0"]')].filter(el => el.getClientRects().length);
+  const first = focusable[0], last = focusable.at(-1);
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+});
 
 function resetForm() {
   searchVersion++;
@@ -219,8 +235,9 @@ function resetForm() {
   selectedMeal = null;
   document.getElementById("meal-options").hidden = true;
   document.querySelectorAll('input[name="meal"]').forEach(input => input.checked = false);
-  catButtons.forEach((b) => b.classList.remove("selected"));
-  stars.forEach((s) => s.classList.remove("selected"));
+  catButtons.forEach((b) => { b.classList.remove("selected"); b.setAttribute("aria-pressed", "false"); });
+  stars.forEach((s) => { s.classList.remove("selected"); s.setAttribute("aria-pressed", "false"); });
+  document.getElementById("rating-caption").textContent = "Your first impression";
 }
 
 closeModalBtn.addEventListener("click", closeModal);
@@ -228,8 +245,9 @@ closeModalBtn.addEventListener("click", closeModal);
 // Category selection
 catButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
-    catButtons.forEach((b) => b.classList.remove("selected"));
+    catButtons.forEach((b) => { b.classList.remove("selected"); b.setAttribute("aria-pressed", "false"); });
     btn.classList.add("selected");
+    btn.setAttribute("aria-pressed", "true");
     selectedCategory = btn.dataset.category;
     document.getElementById("meal-options").hidden = selectedCategory !== "food";
   });
@@ -243,8 +261,10 @@ document.querySelectorAll('input[name="meal"]').forEach(input => {
 stars.forEach((star) => {
   star.addEventListener("click", () => {
     selectedRating = parseInt(star.dataset.value);
+    document.getElementById("rating-caption").textContent = ["", "Once was enough", "It was okay", "A good find", "Would go back", "An absolute favorite"][selectedRating];
     stars.forEach((s) => {
       s.classList.toggle("selected", s.dataset.value <= selectedRating);
+      s.setAttribute("aria-pressed", String(s.dataset.value == selectedRating));
     });
   });
 });
@@ -273,7 +293,8 @@ saveBtn.addEventListener("click", async () => {
     description,
   };
 
-  saveBtn.textContent = "Saving...";
+  saveBtn.textContent = "Saving…";
+  closeModalBtn.disabled = true;
   saveBtn.disabled = true;
 
   try {
@@ -285,7 +306,8 @@ saveBtn.addEventListener("click", async () => {
     alert("Could not save this pin. Browser storage may be full or blocked. Export your pins as a backup.");
   }
 
-  saveBtn.textContent = "Save Pin";
+  saveBtn.innerHTML = 'Save my spot <span aria-hidden="true">↗</span>';
+  closeModalBtn.disabled = false;
   saveBtn.disabled = false;
 });
 
@@ -468,3 +490,14 @@ document.getElementById("toggle-places").addEventListener("click", event => {
 });
 L.control.zoom({position:"bottomright"}).addTo(map);
 map.zoomControl.remove();
+
+document.querySelector('[data-category="food"] .category-illustration').innerHTML = placeIcon({category:"food"});
+document.querySelector('[data-category="activity"] .category-illustration').innerHTML = placeIcon({category:"activity"});
+document.querySelectorAll('.meal-choices input').forEach(input => {
+  const art = document.createElement("span");
+  art.className = "meal-art";
+  art.innerHTML = placeIcon({category:"food", meal:input.value});
+  const box = input.nextElementSibling;
+  box.firstChild.remove();
+  box.prepend(art);
+});

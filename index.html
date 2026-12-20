@@ -56,27 +56,32 @@
     </div>
 
     <div id="pin-modal" class="hidden">
-      <div id="pin-modal-content">
-        <button id="close-modal">✕</button>
-        <h2>Add a Spot</h2>
+      <div id="pin-modal-content" role="dialog" aria-modal="true" aria-labelledby="add-spot-title" aria-describedby="add-spot-intro" tabindex="-1">
+        <button id="close-modal" type="button" aria-label="Close add a spot">×</button>
+        <div class="form-intro">
+          <span class="form-heart" aria-hidden="true">♥</span>
+          <p class="form-eyebrow">A NEW FAVORITE</p>
+          <h2 id="add-spot-title">Somewhere worth<br>coming back to<span>.</span></h2>
+          <p id="add-spot-intro">Save the place. Keep the memory.</p>
+        </div>
 
-        <label>Address</label>
+        <label for="pin-address">Find your place <span class="field-required">Required</span></label>
         <div id="address-wrapper">
           <div id="address-row">
-            <input type="text" id="pin-address" placeholder="Enter a place or address, then click Find" autocomplete="off" />
+            <input type="text" id="pin-address" placeholder="Place name or street address" autocomplete="off" />
             <button type="button" id="find-address-btn">Find</button>
           </div>
           <div id="address-suggestions"></div>
         </div>
         <div id="address-status"></div>
 
-        <label>Name</label>
-        <input type="text" id="pin-name" placeholder="Union Station" />
+        <label for="pin-name">Give it a name <span class="field-required">Required</span></label>
+        <input type="text" id="pin-name" placeholder="Your favorite little coffee shop" maxlength="500" />
 
-        <label>Category</label>
-        <div id="category-toggle">
-          <button type="button" class="cat-btn" data-category="food">Food</button>
-          <button type="button" class="cat-btn" data-category="activity">Activity</button>
+        <label id="category-label">What kind of spot? <span class="field-required">Required</span></label>
+        <div id="category-toggle" role="group" aria-labelledby="category-label">
+          <button type="button" class="cat-btn" data-category="food" aria-pressed="false"><span class="category-illustration" aria-hidden="true">☕</span><span><strong>Food & drink</strong><small>A delicious discovery</small></span></button>
+          <button type="button" class="cat-btn" data-category="activity" aria-pressed="false"><span class="category-illustration" aria-hidden="true">♧</span><span><strong>Activity</strong><small>A little adventure</small></span></button>
         </div>
 
         <fieldset id="meal-options" hidden>
@@ -89,23 +94,25 @@
           <p>Optional — leave blank for a general food spot.</p>
         </fieldset>
 
-        <label>Rating</label>
-        <div id="star-rating">
-          <span class="star" data-value="1">★</span>
-          <span class="star" data-value="2">★</span>
-          <span class="star" data-value="3">★</span>
-          <span class="star" data-value="4">★</span>
-          <span class="star" data-value="5">★</span>
+        <label id="rating-label">How much did you love it? <span class="field-required">Optional</span></label>
+        <div class="rating-row"><div id="star-rating" role="group" aria-labelledby="rating-label">
+          <button type="button" class="star" data-value="1" aria-label="1 star" aria-pressed="false">★</button>
+          <button type="button" class="star" data-value="2" aria-label="2 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" data-value="3" aria-label="3 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" data-value="4" aria-label="4 stars" aria-pressed="false">★</button>
+          <button type="button" class="star" data-value="5" aria-label="5 stars" aria-pressed="false">★</button>
         </div>
 
-        <label>Description</label>
-        <textarea id="pin-description" rows="4" placeholder="It's got everything..."></textarea>
+        <span id="rating-caption" aria-live="polite">Your first impression</span></div>
 
-        <label>Photos</label>
-        <input type="file" id="pin-photos" accept="image/*" multiple disabled />
-        <small>Photo uploads coming soon.</small>
+        <label for="pin-description">The little details <span class="field-required">Optional</span></label>
+        <textarea id="pin-description" rows="3" maxlength="20000" placeholder="The dish to order, the view you loved, or why you’d go back…"></textarea>
 
-        <button id="save-pin-btn">Save Pin</button>
+        <div class="photo-coming-soon"><span class="photo-outline" aria-hidden="true">▧</span><div><strong>A picture to remember it by</strong><small>Photo uploads are coming soon</small></div><span class="soon-pill">Soon</span></div>
+        <input type="file" id="pin-photos" accept="image/*" multiple disabled hidden />
+
+        <button id="save-pin-btn" type="button">Save my spot <span aria-hidden="true">↗</span></button>
+        <p class="form-footnote">Just for your collection · Saved in this browser</p>
       </div>
     </div>
 

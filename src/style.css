@@ -416,3 +416,59 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 .meal-choices input:focus-visible+span {outline:3px solid #2c5282;outline-offset:2px;}
 #meal-options>p {font-size:10px;color:#7d807a;margin-top:8px;}
 @media(max-width:700px) {.favorite-popup .leaflet-popup-content {min-width:225px;max-width:280px;}.spot-popup {padding:20px 17px 13px;}.spot-popup h2 {font-size:22px;}}
+
+/* The Add a Spot dialog shares the collection's elevated visual language. */
+#pin-modal {padding:24px 16px;background:#20332e66;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
+#pin-modal-content {width:510px;max-width:100%;max-height:calc(100dvh - 48px);padding:32px 35px 24px;background:#fffaf3;border:1px solid #fffcf6;border-radius:28px;box-shadow:0 24px 100px #1b302d40,0 4px 14px #1b302d15;scrollbar-width:thin;scrollbar-color:#d8cebe transparent;}
+#close-modal {top:19px;right:19px;width:32px;height:32px;background:#f1ece2;border-radius:50%;font:24px/1 'DM Sans',sans-serif;color:#63716e;display:grid;place-items:center;}
+#close-modal:hover {background:#e9e1d5;}
+.form-intro {margin-bottom:25px;position:relative;padding-top:2px;}
+.form-heart {color:var(--coral);font-size:24px;display:block;margin-bottom:13px;line-height:1;}
+.form-eyebrow {font:600 9px 'DM Sans',sans-serif;letter-spacing:2.3px;color:#a17b63;margin-bottom:8px;}
+#pin-modal-content h2 {font:400 35px/1.05 'DM Serif Display',Georgia,serif;letter-spacing:-.6px;margin:0 0 10px;}
+#pin-modal-content h2 span {color:var(--coral);}
+#add-spot-intro {font:12px 'DM Sans',sans-serif;color:#7c837b;}
+#pin-modal-content>label {font:600 12px 'DM Sans',sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);margin:20px 0 8px;display:flex;align-items:center;justify-content:space-between;}
+.field-required {font-size:9px;font-weight:400;color:#989b91;}
+#pin-modal-content input[type="text"],#pin-modal-content textarea {border:1px solid #dcd5c8;border-radius:12px;padding:12px 13px;background:#fffdf8;font:13px/1.5 'DM Sans',sans-serif;color:var(--ink);transition:border-color .15s,box-shadow .15s;}
+#pin-modal-content input::placeholder,#pin-modal-content textarea::placeholder {color:#a0a398;}
+#pin-modal-content input[type="text"]:focus,#pin-modal-content textarea:focus {outline:none;border-color:#df9a80;box-shadow:0 0 0 3px #eeaa8d22;}
+#pin-modal-content textarea {resize:vertical;min-height:90px;max-height:220px;}
+#find-address-btn {padding:10px 16px;background:#e9eee5;border:1px solid #d7e0d2;border-radius:12px;color:#426356;font:600 12px 'DM Sans',sans-serif;}
+#address-status {font:11px/1.5 'DM Sans',sans-serif;}
+#address-suggestions {border:1px solid #ded7ca;border-radius:12px;box-shadow:0 10px 25px #23372a15;background:#fffdf8;}
+.suggestion-item {font:12px/1.5 'DM Sans',sans-serif;padding:12px;}
+#category-toggle {gap:10px;}
+.cat-btn {display:flex;align-items:center;gap:10px;text-align:left;padding:12px 10px;border:1px solid #ded6c9;border-radius:14px;background:transparent;font-family:'DM Sans',sans-serif;}
+.category-illustration {display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;background:#f5ede0;color:#a67b53;border-radius:50%;}
+.category-illustration svg {width:22px;height:22px;}
+.cat-btn strong {display:block;font:600 12px 'DM Sans',sans-serif;}
+#pin-modal-content .cat-btn small {font:9px 'DM Sans',sans-serif;color:#93958b;margin-top:3px;}
+.cat-btn.selected[data-category="food"] {border-color:#df9276;background:#fff0e5;color:#ad5840;box-shadow:0 0 0 1px #df927644;}
+.cat-btn.selected[data-category="activity"] {border-color:#71a899;background:#edf5ee;color:#327365;box-shadow:0 0 0 1px #71a89944;}
+.cat-btn.selected[data-category="food"] .category-illustration {background:#fbe0cf;color:#bf6347;}
+.cat-btn.selected[data-category="activity"] .category-illustration {background:#d8ebe0;color:#328474;}
+#meal-options {padding:14px;background:#f7f2e9;border-radius:14px;margin-top:12px;}
+#meal-options legend {float:left;width:100%;margin-bottom:4px;font:500 11px 'DM Sans',sans-serif;}
+.meal-choices {clear:both;}
+.meal-choices label>span {border-radius:11px;padding:10px 3px;gap:5px;}
+.meal-art {display:grid;place-items:center;}
+.meal-art svg {width:25px;height:25px;color:#a57950;}
+#pin-modal-content .meal-choices small {font-size:10px;margin:0;}
+.rating-row {display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+#star-rating {display:flex;gap:5px;}
+.star {border:0;background:transparent;padding:0;min-width:32px;min-height:36px;color:#dfd8c8;font:32px/1.1 Georgia,serif;cursor:pointer;transition:color .15s,transform .15s;}
+.star:hover {transform:translateY(-2px);color:#dcae47;}
+.star.selected {color:#dba335;}
+#rating-caption {font:10px 'DM Sans',sans-serif;color:#94978e;}
+.photo-coming-soon {margin-top:19px;display:flex;align-items:center;gap:11px;padding:13px 12px;border:1px dashed #dcd5c7;border-radius:13px;color:#919889;}
+.photo-outline {font-size:25px;}
+.photo-coming-soon strong {font:500 11px 'DM Sans',sans-serif;display:block;color:#7c887d;}
+#pin-modal-content .photo-coming-soon small {font:10px 'DM Sans',sans-serif;margin-top:3px;}
+.soon-pill {margin-left:auto;font-size:9px;padding:4px 7px;border-radius:12px;background:#eeeade;color:#9b9d90;}
+#save-pin-btn {margin-top:22px;display:flex;align-items:center;justify-content:center;gap:12px;border:0;border-radius:15px;background:var(--coral);font:600 14px 'DM Sans',sans-serif;padding:14px 18px;box-shadow:0 4px 12px #da80622b;}
+#save-pin-btn:hover {background:#dc6650;}
+#save-pin-btn span {font-size:20px;font-weight:400;}
+.form-footnote {font:9px 'DM Sans',sans-serif;text-align:center;color:#9a9e92;margin-top:12px;}
+#pin-modal-content button:focus-visible {outline:3px solid #608477;outline-offset:3px;}
+@media(max-width:520px) {#pin-modal {padding:12px;}#pin-modal-content {padding:26px 22px 20px;max-height:calc(100dvh - 24px);border-radius:23px;}#pin-modal-content h2 {font-size:32px;}.cat-btn {gap:7px;padding:11px 8px;}.category-illustration {width:30px;height:30px;}.cat-btn strong {font-size:11px;}#pin-modal-content .cat-btn small {font-size:8px;}}

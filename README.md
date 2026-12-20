@@ -68,3 +68,7 @@ Adds a cream My Spots header without a tagline, backup dropdown, live saved-plac
 When adding a Food pin, optionally choose Breakfast, Lunch, or Dinner. The marker, sidebar badge, and popup use a matching inline SVG illustration and accent color (coffee cup, burger, or dinner plate). Activity pins use a mountain illustration. Existing food pins remain general Food pins. Meal types persist in browser storage and export/import/GitHub snapshots. Search also matches meal labels. Existing pins cannot yet be edited in place; to change a meal on an old pin, add its replacement before deleting the old pin.
 
 Upgrade by replacing index.html and src/. Keep your existing pins.json. Basemap colors and the browser storage key are unchanged.
+
+## Add a Spot form refresh
+
+The form now matches the cream/coral design, with illustrated category cards, optional meal tiles, accessible star buttons, a photo coming-soon card and a coral Save my spot button. Keyboard focus stays inside the dialog; Escape closes it and returns focus. Photo uploads remain unimplemented. Replace index.html and src/; keep pins.json. The basemap and storage format are unchanged.
