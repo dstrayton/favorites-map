@@ -372,3 +372,47 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
  .storage-note {display:none;} #floating-add-pin-btn {top:14px;right:14px;padding:12px 18px;}
  .leaflet-control-zoom {margin-right:14px!important;margin-bottom: calc(43dvh + 20px)!important;}
 }
+
+/* Meal illustrations, sculpted map markers, and place detail popups. */
+.breakfast {--spot:#c77d2d;--spot-light:#fbe9cc;}
+.lunch {--spot:#c95945;--spot-light:#ffe1d5;}
+.dinner {--spot:#76628f;--spot-light:#eee3f5;}
+.food {--spot:#cf604c;--spot-light:#ffe1d5;}
+.activity {--spot:#328f87;--spot-light:#daeee7;}
+.place-badge svg {width:25px;height:25px;}
+.place-card .place-badge {background:var(--spot-light);color:var(--spot);}
+.place-card .place-category {background:var(--spot-light);color:var(--spot);}
+.favorite-marker {background:none;border:0;}
+.spot-marker {position:absolute;left:3px;top:1px;width:36px;height:36px;transform:rotate(-45deg);border-radius:50% 50% 50% 8px;background:var(--spot);border:3px solid #fff9ef;box-shadow:-3px 4px 0 #243c4720,-4px 6px 12px #243c4733;transition:filter .15s;}
+.spot-marker>span {transform:rotate(45deg);display:grid;place-items:center;width:100%;height:100%;color:white;}
+.spot-marker svg {width:23px;height:23px;}
+.favorite-marker:hover .spot-marker {filter:brightness(1.1);}
+.favorite-marker:focus-visible {outline:3px solid #172d46;outline-offset:5px;border-radius:12px;}
+.favorite-popup .leaflet-popup-content-wrapper {background:#fffaf3;border:1px solid #ede2d3;border-radius:23px;box-shadow:0 12px 32px #263b4430,0 2px 5px #263b4412;padding:0;overflow:hidden;}
+.favorite-popup .leaflet-popup-content {margin:0;width:auto!important;min-width:250px;max-width:340px;font:14px 'DM Sans',sans-serif;color:var(--ink);}
+.favorite-popup .leaflet-popup-tip {background:#fffaf3;box-shadow:2px 3px 7px #263b4415;}
+.favorite-popup a.leaflet-popup-close-button {top:10px;right:10px;font-size:24px;color:#817d73;width:28px;height:28px;}
+.spot-popup {padding:25px 22px 16px;}
+.popup-heading {display:flex;align-items:center;gap:13px;padding-right:12px;}
+.popup-icon {width:55px;height:55px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:var(--spot-light);color:var(--spot);}
+.popup-icon svg {width:32px;height:32px;}
+.popup-category {font:600 9px 'DM Sans',sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:var(--spot);}
+.spot-popup h2 {font:400 25px/1.12 'DM Serif Display',Georgia,serif;color:var(--ink);margin:5px 0 7px;overflow-wrap:anywhere;}
+.popup-stars {color:#ce9624;letter-spacing:2px;font-size:18px;}
+.spot-popup .popup-description {font:14px/1.65 'DM Sans',sans-serif;margin:18px 0;color:#59656c;white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;}
+.popup-footer {border-top:1px solid #ece3d7;padding-top:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.popup-footer>span {font-size:10px;color:#92928a;}
+.delete-pin-btn {background:transparent;border:0;font:500 11px 'DM Sans',sans-serif;color:#b16051;cursor:pointer;padding:5px;}
+.delete-pin-btn:hover {text-decoration:underline;}
+#meal-options {border:0;padding:0;margin-top:16px;}
+#meal-options[hidden] {display:none;}
+#meal-options legend {font-size:12px;font-weight:600;color:#2c5282;}
+.meal-choices {display:flex;gap:8px;margin-top:9px;}
+#pin-modal-content .meal-choices label {margin:0;flex:1;text-transform:none;letter-spacing:0;cursor:pointer;position:relative;}
+.meal-choices input {position:absolute;opacity:0;width:1px;height:1px;}
+.meal-choices label>span {display:flex;flex-direction:column;align-items:center;gap:7px;border:1px solid #d9cfbe;border-radius:14px;padding:12px 4px;background:#fffaf3;font-size:26px;}
+.meal-choices small {font:500 11px 'DM Sans',sans-serif;}
+.meal-choices input:checked+span {border-color:#dc7e64;background:#ffe8dc;box-shadow:0 0 0 1px #dc7e64;}
+.meal-choices input:focus-visible+span {outline:3px solid #2c5282;outline-offset:2px;}
+#meal-options>p {font-size:10px;color:#7d807a;margin-top:8px;}
+@media(max-width:700px) {.favorite-popup .leaflet-popup-content {min-width:225px;max-width:280px;}.spot-popup {padding:20px 17px 13px;}.spot-popup h2 {font-size:22px;}}

@@ -10,10 +10,11 @@ export function validatePins(value) {
       typeof p.lng !== 'number' || !Number.isFinite(p.lng) || Math.abs(p.lng) > 180 ||
       !['food', 'activity'].includes(p.category) || !Number.isInteger(p.rating) || p.rating < 0 || p.rating > 5 ||
       typeof p.description !== 'string' || p.description.length > 20000) throw new Error('The backup contains an invalid pin. Nothing was imported.');
+    if (p.meal !== undefined && p.meal !== null && !['breakfast', 'lunch', 'dinner'].includes(p.meal)) throw new Error('The backup contains an invalid meal type.');
     const id = typeof p.id === 'string' && /^[\w-]{1,100}$/.test(p.id) ? p.id : crypto.randomUUID();
     if (ids.has(id)) throw new Error('The backup contains duplicate pin IDs.');
     ids.add(id);
-    return {id, lat:p.lat, lng:p.lng, name:p.name, category:p.category, rating:p.rating, description:p.description};
+    return {id, lat:p.lat, lng:p.lng, name:p.name, category:p.category, rating:p.rating, description:p.description, meal:p.category === 'food' ? (p.meal ?? null) : null};
   });
 }
 export function loadPins() {

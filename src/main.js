@@ -57,13 +57,25 @@ loadExistingPins().catch((err) => {
   alert("Your saved pins could not be loaded. Browser storage may be unavailable or damaged. Your existing data has not been overwritten.");
 });
 
-function createPinIcon(category) {
-  const colorClass = category === "food" ? "pin-food" : "pin-activity";
+// Inline SVG icons stay crisp at every size and need no image downloads.
+function placeVisual(pin) {
+  if (pin.category === "activity") return {label:"Activity", theme:"activity", drawing:'<path d="m4 19 7-14 9 14H4Z"/><path d="m8 11 3 3 3-3"/><circle cx="18" cy="5" r="2"/>'};
+  if (pin.meal === "breakfast") return {label:"Breakfast", theme:"breakfast", drawing:'<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z"/><path d="M16 10h2a3 3 0 0 1 0 6h-2M8 3v3m4-3v3M3 22h15"/>'};
+  if (pin.meal === "lunch") return {label:"Lunch", theme:"lunch", drawing:'<path d="M3 10a9 7 0 0 1 18 0H3Zm0 4h18M4 18h16v3H4Z"/><path d="m4 14 4 2 4-2 4 2 4-2M9 6h.01M14 5h.01"/>'};
+  if (pin.meal === "dinner") return {label:"Dinner", theme:"dinner", drawing:'<circle cx="12" cy="12" r="6"/><path d="M2 3v6m3-6v6M2 7h3M3.5 9v12M21 3v18m0-18c-3 3-3 8 0 8"/>'};
+  return {label:"Food", theme:"food", drawing:'<path d="M4 3v6m3-6v6M4 7h3M5.5 9v12M19 3v18m0-18c-4 3-4 8 0 8"/>'};
+}
+function placeIcon(pin) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${placeVisual(pin).drawing}</svg>`;
+}
+function createPinIcon(pin) {
+  const visual = placeVisual(pin);
   return L.divIcon({
-    className: "",
-    html: `<div class="custom-pin ${colorClass}"><span>${category === "food" ? "F" : "A"}</span></div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 36],
+    className: "favorite-marker",
+    html: `<div class="spot-marker ${visual.theme}"><span>${placeIcon(pin)}</span></div>`,
+    iconSize: [42, 48],
+    iconAnchor: [21, 46],
+    popupAnchor: [0, -48],
   });
 }
 
@@ -75,6 +87,7 @@ function escapeHTML(value) {
 let pendingLatLng = null;
 let selectedCategory = null;
 let selectedRating = 0;
+let selectedMeal = null;
 
 const modal = document.getElementById("pin-modal");
 const closeModalBtn = document.getElementById("close-modal");
@@ -203,6 +216,9 @@ function resetForm() {
   hideSuggestions();
   selectedCategory = null;
   selectedRating = 0;
+  selectedMeal = null;
+  document.getElementById("meal-options").hidden = true;
+  document.querySelectorAll('input[name="meal"]').forEach(input => input.checked = false);
   catButtons.forEach((b) => b.classList.remove("selected"));
   stars.forEach((s) => s.classList.remove("selected"));
 }
@@ -215,7 +231,12 @@ catButtons.forEach((btn) => {
     catButtons.forEach((b) => b.classList.remove("selected"));
     btn.classList.add("selected");
     selectedCategory = btn.dataset.category;
+    document.getElementById("meal-options").hidden = selectedCategory !== "food";
   });
+});
+
+document.querySelectorAll('input[name="meal"]').forEach(input => {
+  input.addEventListener("change", () => { selectedMeal = input.value; });
 });
 
 // Star rating selection
@@ -247,6 +268,7 @@ saveBtn.addEventListener("click", async () => {
     lng: pendingLatLng.lng,
     name,
     category: selectedCategory,
+    meal: selectedCategory === "food" ? selectedMeal : null,
     rating: selectedRating,
     description,
   };
@@ -269,18 +291,30 @@ saveBtn.addEventListener("click", async () => {
 
 function addPinToMap(pin) {
   const marker = L.marker([pin.lat, pin.lng], {
-    icon: createPinIcon(pin.category),
+    icon: createPinIcon(pin),
+    title: `${pin.name} · ${placeVisual(pin).label}`,
+    alt: pin.name,
   }).addTo(map);
 
   const rating = Math.max(0, Math.min(5, Math.trunc(Number(pin.rating) || 0)));
   const starsDisplay = "★".repeat(rating) + "☆".repeat(5 - rating);
 
+  const visual = placeVisual(pin);
   marker.bindPopup(`
-    <strong>${escapeHTML(pin.name)}</strong><br/>
-    ${starsDisplay}<br/>
-    ${escapeHTML(pin.description)}<br/>
-    <button class="delete-pin-btn" data-id="${pin.id}">Delete</button>
-  `);
+    <article class="spot-popup ${visual.theme}">
+      <div class="popup-heading">
+        <span class="popup-icon">${placeIcon(pin)}</span>
+        <div><span class="popup-category">${visual.label}</span>
+          <h2>${escapeHTML(pin.name)}</h2>
+          <span class="popup-stars" aria-label="${rating} out of 5 stars">${starsDisplay}</span>
+        </div>
+      </div>
+      <p class="popup-description">${escapeHTML(pin.description || "A favorite worth coming back to.")}</p>
+      <div class="popup-footer"><span>Saved to My Spots</span>
+        <button class="delete-pin-btn" type="button">Delete spot</button>
+      </div>
+    </article>
+  `, {className:"favorite-popup", maxWidth:340, minWidth:250, autoPanPaddingTopLeft: window.innerWidth > 700 ? [385, 24] : [20, 70], autoPanPaddingBottomRight: [20, 30]});
 
   placeRecords.set(pin.id, {pin, marker});
   renderPlaces();
@@ -364,7 +398,7 @@ function renderPlaces() {
   let shown = 0;
   for (const {pin, marker} of placeRecords.values()) {
     const matches = (activeFilter === "all" || pin.category === activeFilter) &&
-      `${pin.name} ${pin.description}`.toLowerCase().includes(searchText);
+      `${pin.name} ${pin.description} ${placeVisual(pin).label}`.toLowerCase().includes(searchText);
     if (!matches) {
       if (map.hasLayer(marker)) map.removeLayer(marker);
       continue;
@@ -373,10 +407,10 @@ function renderPlaces() {
     shown++;
     const card = document.createElement("button");
     card.type = "button";
-    card.className = `place-card ${pin.category}`;
+    card.className = `place-card ${pin.category} ${placeVisual(pin).theme}`;
     const badge = document.createElement("span");
     badge.className = "place-badge";
-    badge.textContent = pin.category === "food" ? "F" : "A";
+    badge.innerHTML = placeIcon(pin);
     badge.setAttribute("aria-hidden", "true");
     const text = document.createElement("span");
     text.className = "place-card-text";
@@ -390,7 +424,7 @@ function renderPlaces() {
     rating.setAttribute("aria-label", `${pin.rating} out of 5 stars`);
     const category = document.createElement("span");
     category.className = "place-category";
-    category.textContent = pin.category === "food" ? "Food" : "Activity";
+    category.textContent = placeVisual(pin).label;
     meta.append(rating, category);
     text.append(title, meta);
     const arrow = document.createElement("span");
