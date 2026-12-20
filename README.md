@@ -72,3 +72,9 @@ Upgrade by replacing index.html and src/. Keep your existing pins.json. Basemap 
 ## Add a Spot form refresh
 
 The form now matches the cream/coral design, with illustrated category cards, optional meal tiles, accessible star buttons, a photo coming-soon card and a coral Save my spot button. Keyboard focus stays inside the dialog; Escape closes it and returns focus. Photo uploads remain unimplemented. Replace index.html and src/; keep pins.json. The basemap and storage format are unchanged.
+
+## Location and nearby saved places
+
+On opening, the site asks the browser for location permission. If allowed, it centers near you; if denied, unavailable, or timed out, it stays in Frederick. A late location result will not recenter the map after you have moved it. Location requests require HTTPS (provided by GitHub Pages) or localhost. Coordinates are used for the map view/filter and are not saved to pin storage.
+
+Nearby food and Nearby activities show only saved pins within 10 miles, measured in a straight line, of your detected location. If unavailable they use the map center at the time you click. They clear the search field. All/Food/Activities clear the distance filter. These buttons do not discover unsaved businesses.

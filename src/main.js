@@ -3,8 +3,34 @@ import { savePin, loadPins, deletePin, importPins } from "./storage.js";
 const placeRecords = new Map();
 let activeFilter = "all";
 let searchText = "";
+let nearbyCenter = null;
+const nearbyRadiusMeters = 16093.44;
 
 const map = L.map("map").setView([39.4143, -77.4105], 12);
+
+// Ask the browser for location once on opening; the map stays usable during the request.
+let currentLocation = null;
+let hasMovedMap = false;
+map.on("dragstart zoomstart", event => { if (!appMovingMap) hasMovedMap = true; });
+let appMovingMap = false;
+function centerOnLocation(coords) {
+  currentLocation = {lat:coords.latitude, lng:coords.longitude};
+  if (!hasMovedMap) {
+    appMovingMap = true;
+    map.setView([currentLocation.lat, currentLocation.lng], 13);
+    appMovingMap = false;
+  }
+}
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(position => {
+    centerOnLocation(position.coords);
+    document.getElementById("location-status").textContent = hasMovedMap ? "Location ready for nearby filters" : "Centered near you";
+  }, () => {
+    document.getElementById("location-status").textContent = "Location unavailable · nearby uses the map center";
+  }, {enableHighAccuracy:false, timeout:10000, maximumAge:300000});
+} else {
+  document.getElementById("location-status").textContent = "Showing Frederick";
+}
 
 // Recolor the simple Positron geometry with a warm, restrained palette.
 async function initializeBasemap() {
@@ -419,7 +445,8 @@ function renderPlaces() {
   list.replaceChildren();
   let shown = 0;
   for (const {pin, marker} of placeRecords.values()) {
-    const matches = (activeFilter === "all" || pin.category === activeFilter) &&
+    const isNearby = !nearbyCenter || distanceMeters(nearbyCenter, pin) <= nearbyRadiusMeters;
+    const matches = isNearby && (activeFilter === "all" || pin.category === activeFilter) &&
       `${pin.name} ${pin.description} ${placeVisual(pin).label}`.toLowerCase().includes(searchText);
     if (!matches) {
       if (map.hasLayer(marker)) map.removeLayer(marker);
@@ -467,7 +494,7 @@ function renderPlaces() {
   if (!shown) {
     const empty = document.createElement("p");
     empty.className = "empty-places";
-    empty.textContent = total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
+    empty.textContent = nearbyCenter ? "No saved spots here yet. Try All to see your full collection." : total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
     list.append(empty);
   }
 }
@@ -477,6 +504,9 @@ document.getElementById("place-search").addEventListener("input", event => {
 });
 document.querySelectorAll("[data-filter]").forEach(button => {
   button.addEventListener("click", () => {
+    nearbyCenter = null;
+    document.getElementById("nearby-status").hidden = true;
+    document.querySelectorAll(".nearby-buttons button").forEach(b => b.setAttribute("aria-pressed", "false"));
     activeFilter = button.dataset.filter;
     document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
     renderPlaces();
@@ -501,3 +531,29 @@ document.querySelectorAll('.meal-choices input').forEach(input => {
   box.firstChild.remove();
   box.prepend(art);
 });
+
+function distanceMeters(a, b) {
+  const radians = value => value * Math.PI / 180;
+  const lat = radians(b.lat - a.lat), lng = radians(b.lng - a.lng);
+  const term = Math.sin(lat / 2) ** 2 + Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(lng / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(Math.min(1, term)), Math.sqrt(Math.max(0, 1 - term)));
+}
+function showNearby(category) {
+  const center = currentLocation || map.getCenter();
+  nearbyCenter = {lat:center.lat, lng:center.lng};
+  activeFilter = category;
+  searchText = "";
+  document.getElementById("place-search").value = "";
+  document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", "false"));
+  document.getElementById("nearby-food").setAttribute("aria-pressed", String(category === "food"));
+  document.getElementById("nearby-activity").setAttribute("aria-pressed", String(category === "activity"));
+  const status = document.getElementById("nearby-status");
+  status.hidden = false;
+  status.textContent = `Saved spots within 10 miles of ${currentLocation ? "your location" : "the map center"}. Select All to clear.`;
+  appMovingMap = true;
+  map.setView([nearbyCenter.lat, nearbyCenter.lng], 11);
+  appMovingMap = false;
+  renderPlaces();
+}
+document.getElementById("nearby-food").addEventListener("click", () => showNearby("food"));
+document.getElementById("nearby-activity").addEventListener("click", () => showNearby("activity"));

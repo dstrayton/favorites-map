@@ -472,3 +472,11 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 .form-footnote {font:9px 'DM Sans',sans-serif;text-align:center;color:#9a9e92;margin-top:12px;}
 #pin-modal-content button:focus-visible {outline:3px solid #608477;outline-offset:3px;}
 @media(max-width:520px) {#pin-modal {padding:12px;}#pin-modal-content {padding:26px 22px 20px;max-height:calc(100dvh - 24px);border-radius:23px;}#pin-modal-content h2 {font-size:32px;}.cat-btn {gap:7px;padding:11px 8px;}.category-illustration {width:30px;height:30px;}.cat-btn strong {font-size:11px;}#pin-modal-content .cat-btn small {font-size:8px;}}
+
+#location-status {font:10px/1.5 "DM Sans",sans-serif;color:#7d877e;margin:-5px 0 10px;}
+
+.nearby-buttons {display:flex;gap:7px;margin-top:10px;}
+.nearby-buttons button {flex:1;border:1px solid #d8e0d3;background:#eef3e9;color:#42665a;border-radius:13px;padding:9px 5px;font:500 11px 'DM Sans',sans-serif;cursor:pointer;}
+.nearby-buttons button[aria-pressed="true"] {background:#426f60;color:white;border-color:#426f60;}
+#nearby-status {font:10px/1.5 'DM Sans',sans-serif;color:#6b7d70;margin:9px 2px 0;}
+@media(max-width:700px) {.nearby-buttons {margin-top:7px;}.nearby-buttons button {padding:7px 4px;font-size:10px;}#places-panel {max-height:49%;}.leaflet-control-zoom {margin-bottom:calc(49dvh + 20px)!important;}}

@@ -36,6 +36,7 @@
       <aside id="places-panel" aria-label="Your saved places">
         <div class="panel-heading">
           <p class="eyebrow">YOUR PERSONAL COLLECTION</p>
+          <p id="location-status" role="status">Finding your location…</p>
           <h1>Good places.<br>Great memories<span>.</span></h1>
           <button id="toggle-places" type="button" aria-expanded="true" aria-controls="places-content">Hide list</button>
         </div>
@@ -47,6 +48,11 @@
             <button type="button" data-filter="food" aria-pressed="false">Food</button>
             <button type="button" data-filter="activity" aria-pressed="false">Activities</button>
           </div>
+          <div class="nearby-buttons" role="group" aria-label="Saved places nearby">
+            <button id="nearby-food" type="button" aria-pressed="false">⌖ Nearby food</button>
+            <button id="nearby-activity" type="button" aria-pressed="false">⌖ Nearby activities</button>
+          </div>
+          <p id="nearby-status" aria-live="polite" hidden></p>
           <p id="place-count" aria-live="polite">0 saved places</p>
           <div id="place-list"></div>
           <p class="storage-note">Saved on this browser · Back up your favorites</p>
