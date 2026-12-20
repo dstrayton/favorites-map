@@ -485,3 +485,5 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 .form-intro {padding-top:2px;margin-bottom:25px;}
 #pin-modal-content .form-intro h2 {margin:0;font-size:34px;}
 .popup-heading {align-items:center;}
+
+#github-sync-note {font:11px/1.5 "DM Sans",sans-serif;color:#68796c;}

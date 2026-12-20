@@ -76,6 +76,12 @@ async function loadExistingPins() {
   const savedPins = loadPins();
   savedPins.forEach((pin) => addPinToMap(pin));
   renderPlaces();
+  try {
+    await refreshGitHubPins();
+  } catch (err) {
+    // A network or backup error never prevents locally saved pins from loading.
+    console.warn("GitHub pins were not loaded:", err);
+  }
 }
 
 loadExistingPins().catch((err) => {
@@ -395,22 +401,38 @@ importFile.addEventListener("change", async () => {
   } catch (err) { showStorageError(err); }
   finally { importFile.value = ""; }
 });
-document.getElementById("load-repo-pins").addEventListener("click", async (event) => {
-  const button = event.currentTarget;
+async function refreshGitHubPins() {
+  const button = document.getElementById("load-repo-pins");
+  const status = document.getElementById("github-sync-note");
   button.disabled = true;
+  status.textContent = "Checking GitHub for saved pins…";
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetch(new URL("../pins.json", import.meta.url), {cache:"no-store"});
-    if (!res.ok) throw new Error("Could not load pins.json from this site.");
-    const data = await res.json();
-    const list = Array.isArray(data) ? data : data.pins;
-    if (Array.isArray(list) && list.length === 0) {
-      alert("No repository pins yet. Export your pins, rename the file pins.json, and upload it to the root of your GitHub repository.");
-      return;
-    }
+    const response = await fetch(new URL("../pins.json", import.meta.url), {
+      cache:"no-store", signal:controller.signal,
+    });
+    if (!response.ok) throw new Error("Could not load pins.json from this site.");
+    const data = await response.json();
+    // Validation and merging complete before any markers are added.
     importPins(data);
-    location.reload();
-  } catch (err) { showStorageError(err); }
-  finally { button.disabled = false; }
+    const allPins = loadPins();
+    let added = 0;
+    for (const pin of allPins) {
+      if (!placeRecords.has(pin.id)) { addPinToMap(pin); added++; }
+    }
+    renderPlaces();
+    status.textContent = added ? `Loaded ${added} new ${added === 1 ? "spot" : "spots"} from GitHub.` : "GitHub checked. Your saved spots are up to date.";
+  } catch (err) {
+    status.textContent = "Couldn’t load GitHub pins. Your browser’s saved spots are still available. Try Refresh GitHub pins.";
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+    button.disabled = false;
+  }
+}
+document.getElementById("load-repo-pins").addEventListener("click", () => {
+  refreshGitHubPins().catch(showStorageError);
 });
 // Refresh if another tab changes this browser's saved data.
 window.addEventListener("storage", (event) => {

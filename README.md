@@ -82,3 +82,11 @@ Nearby food and Nearby activities show only saved pins within 10 miles, measured
 ## Rating-free interface
 
 Star ratings are removed from the form, sidebar cards, and popups. New pins do not require or save a rating. Existing backups containing ratings still import, and legacy rating fields are retained but are never displayed. The dialog heading is simply Add a Spot. Replace index.html and src/; preserve pins.json.
+
+## Automatic GitHub loading (latest behavior)
+
+On every visit or refresh, locally saved pins appear first. The site then fetches pins.json from the published site, merges previously unseen IDs into browser storage, and adds those pins without reloading the page. It still works with the browser's saved pins if the request fails or times out. The backup menu shows the last result and a Refresh GitHub pins button for a manual retry.
+
+You still need to export pins and upload pins.json to GitHub to publish new favorites from another device. This is import-only: automatic loading does not upload browser changes, mirror deletions, or replace existing IDs. When uploading an updated snapshot, export from a device that has the complete collection. Pins in the published JSON are public.
+
+Upgrade: replace index.html and src/ on GitHub. KEEP your existing pins.json; do not replace it with the empty template in this ZIP. Wait for Pages to publish, then refresh the site on your phone.
