@@ -1,4 +1,5 @@
-import { savePin, loadPins, deletePin, importPins } from "./storage.js";
+import { savePin, loadPins, deletePin, importPins, initializeCloud, onCloudChange,
+  getUser, refreshCloudPins, readOldBrowserPins, signIn, signOut } from "./storage.js";
 
 const placeRecords = new Map();
 let activeFilter = "all";
@@ -70,23 +71,6 @@ async function initializeBasemap() {
 initializeBasemap().catch(err => {
   console.error(err);
   alert("The basemap could not load. Check your internet connection and refresh. Your saved pins are unchanged.");
-});
-
-async function loadExistingPins() {
-  const savedPins = loadPins();
-  savedPins.forEach((pin) => addPinToMap(pin));
-  renderPlaces();
-  try {
-    await refreshGitHubPins();
-  } catch (err) {
-    // A network or backup error never prevents locally saved pins from loading.
-    console.warn("GitHub pins were not loaded:", err);
-  }
-}
-
-loadExistingPins().catch((err) => {
-  console.error(err);
-  alert("Your saved pins could not be loaded. Browser storage may be unavailable or damaged. Your existing data has not been overwritten.");
 });
 
 // Inline SVG icons stay crisp at every size and need no image downloads.
@@ -312,12 +296,11 @@ saveBtn.addEventListener("click", async () => {
   saveBtn.disabled = true;
 
   try {
-    const id = await savePin(pin);
-    addPinToMap({ ...pin, id });
+    await savePin(pin);
     closeModal();
   } catch (err) {
     console.error(err);
-    alert("Could not save this pin. Browser storage may be full or blocked. Export your pins as a backup.");
+    alert(`This spot was not confirmed saved. ${err.message || "Check your connection and try again."}`);
   }
 
   saveBtn.innerHTML = 'Save my spot <span aria-hidden="true">↗</span>';
@@ -365,7 +348,7 @@ function addPinToMap(pin) {
           renderPlaces();
         } catch (err) {
           console.error(err);
-          alert("Could not delete this pin. Please try again.");
+          alert(`Deletion was not confirmed. ${err.message || "Please try again."}`);
         } finally {
           btn.disabled = false;
         }
@@ -376,7 +359,7 @@ function addPinToMap(pin) {
 // Backups are downloaded files; importing merges without deleting existing pins.
 function showStorageError(err) {
   console.error(err);
-  alert(err.message || "Could not access browser storage.");
+  alert(err.message || "Could not reach Supabase. Check your connection and sign-in.");
 }
 document.getElementById("export-pins").addEventListener("click", () => {
   try {
@@ -396,50 +379,11 @@ importFile.addEventListener("change", async () => {
     const file = importFile.files[0];
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) throw new Error("Choose a backup smaller than 10 MB.");
-    importPins(JSON.parse(await file.text()));
-    location.reload();
+    if (!confirm("Import these pins into your private cloud collection? Existing IDs will be kept. Importing an old backup can bring back previously deleted spots.")) return;
+    await importPins(JSON.parse(await file.text()));
   } catch (err) { showStorageError(err); }
   finally { importFile.value = ""; }
 });
-async function refreshGitHubPins() {
-  const button = document.getElementById("load-repo-pins");
-  const status = document.getElementById("github-sync-note");
-  button.disabled = true;
-  status.textContent = "Checking GitHub for saved pins…";
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  try {
-    const response = await fetch(new URL("../pins.json", import.meta.url), {
-      cache:"no-store", signal:controller.signal,
-    });
-    if (!response.ok) throw new Error("Could not load pins.json from this site.");
-    const data = await response.json();
-    // Validation and merging complete before any markers are added.
-    importPins(data);
-    const allPins = loadPins();
-    let added = 0;
-    for (const pin of allPins) {
-      if (!placeRecords.has(pin.id)) { addPinToMap(pin); added++; }
-    }
-    renderPlaces();
-    status.textContent = added ? `Loaded ${added} new ${added === 1 ? "spot" : "spots"} from GitHub.` : "GitHub checked. Your saved spots are up to date.";
-  } catch (err) {
-    status.textContent = "Couldn’t load GitHub pins. Your browser’s saved spots are still available. Try Refresh GitHub pins.";
-    throw err;
-  } finally {
-    clearTimeout(timeout);
-    button.disabled = false;
-  }
-}
-document.getElementById("load-repo-pins").addEventListener("click", () => {
-  refreshGitHubPins().catch(showStorageError);
-});
-// Refresh if another tab changes this browser's saved data.
-window.addEventListener("storage", (event) => {
-  const key = `favorites-map:v1:${new URL("../", import.meta.url).pathname}`;
-  if (event.key === key) location.reload();
-});
-
 // Sidebar search and filters share one source of truth with the map markers.
 function renderPlaces() {
   const list = document.getElementById("place-list");
@@ -491,7 +435,7 @@ function renderPlaces() {
   if (!shown) {
     const empty = document.createElement("p");
     empty.className = "empty-places";
-    empty.textContent = nearbyCenter ? "No saved spots here yet. Try All to see your full collection." : total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
+    empty.textContent = !getUser() ? "Sign in to see your private places." : nearbyCenter ? "No saved spots here yet. Try All to see your full collection." : total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
     list.append(empty);
   }
 }
@@ -554,3 +498,92 @@ function showNearby(category) {
 }
 document.getElementById("nearby-food").addEventListener("click", () => showNearby("food"));
 document.getElementById("nearby-activity").addEventListener("click", () => showNearby("activity"));
+
+// Cloud synchronization replaces local/GitHub pin loading. Nothing is uploaded
+// from old storage without an explicit import action.
+let cloudRefreshBusy = false;
+let cloudMutationBusy = false;
+function paintCloudPins() {
+  const latest = new Map(loadPins().map(pin => [pin.id, pin]));
+  for (const [id, record] of placeRecords) {
+    if (!latest.has(id) || JSON.stringify(record.pin) !== JSON.stringify(latest.get(id))) {
+      map.removeLayer(record.marker);
+      placeRecords.delete(id);
+    }
+  }
+  for (const [id, pin] of latest) if (!placeRecords.has(id)) addPinToMap(pin);
+  renderPlaces();
+}
+function updateAccountUI(user) {
+  document.getElementById("account-panel").hidden = !!user;
+  document.getElementById("account-email").textContent = user?.email || "Sign in to your private collection.";
+  for (const id of ["floating-add-pin-btn", "refresh-cloud", "export-pins", "import-pins", "migrate-pins", "sign-out"])
+    document.getElementById(id).disabled = !user;
+  if (!user) {
+    document.getElementById("cloud-sync-note").textContent = "Sign in to sync your places.";
+    if (!modal.classList.contains("hidden")) closeModal();
+  }
+}
+async function refreshVisibleCollection() {
+  if (!getUser() || cloudRefreshBusy || cloudMutationBusy || document.hidden) return;
+  cloudRefreshBusy = true;
+  try { await refreshCloudPins(); }
+  catch (err) { console.warn("Cloud refresh failed:", err); }
+  finally { cloudRefreshBusy = false; }
+}
+onCloudChange(event => {
+  if (event.type === "auth") {
+    updateAccountUI(event.user);
+    // Defer work until Supabase's synchronous auth callback has returned.
+    if (event.user) setTimeout(refreshVisibleCollection, 0);
+  }
+  if (event.type === "data") paintCloudPins();
+  if (event.type === "status") {
+    const note = document.getElementById("cloud-sync-note");
+    note.textContent = event.message;
+    document.getElementById("sidebar-cloud-status").textContent = event.error ? "Cloud unavailable · Check Account & backups" : event.message;
+  }
+});
+document.getElementById("sign-in-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = document.getElementById("sign-in-submit");
+  const message = document.getElementById("sign-in-message");
+  button.disabled = true; message.textContent = "Signing in…";
+  try {
+    await signIn(document.getElementById("sign-in-email").value.trim(), document.getElementById("sign-in-password").value);
+    document.getElementById("sign-in-password").value = "";
+    message.textContent = "";
+    await refreshVisibleCollection();
+  } catch (err) { message.textContent = err.message || "Sign-in failed. Try again."; }
+  finally { button.disabled = false; }
+});
+document.getElementById("sign-out").addEventListener("click", () => signOut().catch(showStorageError));
+document.getElementById("refresh-cloud").addEventListener("click", refreshVisibleCollection);
+document.getElementById("migrate-pins").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  try {
+    const pins = readOldBrowserPins();
+    if (!pins.length) { alert("No pins from the old version were found in this browser. Use Import backup to cloud to import an exported JSON file instead."); return; }
+    if (!confirm(`Import ${pins.length} old browser pins into your signed-in account? Do this once for migration. Old pins deleted from the cloud could be brought back if you repeat this.`)) return;
+    cloudMutationBusy = true; button.disabled = true;
+    await importPins(pins);
+    alert("Your old pins are now in Supabase. Sign in with the same account on your other device.");
+  } catch (err) { showStorageError(err); }
+  finally { cloudMutationBusy = false; button.disabled = !getUser(); }
+});
+window.addEventListener("focus", refreshVisibleCollection);
+window.addEventListener("online", refreshVisibleCollection);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshVisibleCollection(); });
+setInterval(refreshVisibleCollection, 30000);
+renderPlaces();
+initializeCloud().then(user => {
+  updateAccountUI(user);
+  document.getElementById("sign-in-submit").disabled = false;
+  document.getElementById("sign-in-message").textContent = "Use the account you created in Supabase.";
+  return refreshVisibleCollection();
+}).catch(err => {
+  updateAccountUI(null);
+  document.getElementById("sign-in-message").textContent = err.message;
+  document.getElementById("cloud-sync-note").textContent = err.message;
+  document.getElementById("sidebar-cloud-status").textContent = "Supabase setup needed · See Account & backups";
+});

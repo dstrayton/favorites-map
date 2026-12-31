@@ -1,44 +1,49 @@
-// Browser storage is scoped to this repository path and this browser.
-const KEY = `favorites-map:v1:${new URL('../', import.meta.url).pathname}`;
-export function validatePins(value) {
-  const list = Array.isArray(value) ? value : value?.pins;
-  if (!Array.isArray(list) || list.length > 10000) throw new Error('Choose a valid favorites backup containing at most 10,000 pins.');
-  const ids = new Set();
-  return list.map(p => {
-    if (!p || typeof p.name !== 'string' || !p.name.trim() || p.name.length > 500 ||
-      typeof p.lat !== 'number' || !Number.isFinite(p.lat) || Math.abs(p.lat) > 90 ||
-      typeof p.lng !== 'number' || !Number.isFinite(p.lng) || Math.abs(p.lng) > 180 ||
-      !['food', 'activity'].includes(p.category) ||
-      typeof p.description !== 'string' || p.description.length > 20000) throw new Error('The backup contains an invalid pin. Nothing was imported.');
-    if (p.rating !== undefined && (!Number.isInteger(p.rating) || p.rating < 0 || p.rating > 5)) throw new Error('The backup contains an invalid legacy rating.');
-    if (p.meal !== undefined && p.meal !== null && !['breakfast', 'lunch', 'dinner'].includes(p.meal)) throw new Error('The backup contains an invalid meal type.');
-    const id = typeof p.id === 'string' && /^[\w-]{1,100}$/.test(p.id) ? p.id : crypto.randomUUID();
-    if (ids.has(id)) throw new Error('The backup contains duplicate pin IDs.');
-    ids.add(id);
-    return {id, lat:p.lat, lng:p.lng, name:p.name, category:p.category, ...(p.rating !== undefined ? {rating:p.rating} : {}), description:p.description, meal:p.category === 'food' ? (p.meal ?? null) : null};
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+import { createCloudStore } from './cloud-store.js';
+import { validatePins } from './validation.js';
+
+let client = null, store = null;
+const listeners = new Set();
+const emit = event => listeners.forEach(listener => listener(event));
+export const onCloudChange = listener => { listeners.add(listener); return () => listeners.delete(listener); };
+export const getUser = () => store?.getUser() || null;
+export const loadPins = () => store?.loadPins() || [];
+const ready = () => { if (!store) throw new Error('Complete the Supabase setup and sign in first.'); return store; };
+export const savePin = pin => ready().save(pin);
+export const deletePin = id => ready().remove(id);
+export const importPins = data => ready().import(data);
+export const refreshCloudPins = () => ready().refresh();
+export function readOldBrowserPins() {
+  const key = `favorites-map:v1:${new URL('../', import.meta.url).pathname}`;
+  const raw = localStorage.getItem(key);
+  return raw ? validatePins(JSON.parse(raw)) : [];
+}
+export async function initializeCloud() {
+  if (!/^https:\/\/[^/]+\/?$/.test(SUPABASE_URL) || !SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_'))
+    throw new Error('Add your Supabase project URL and publishable key to src/config.js. See SETUP.md.');
+  if (!globalThis.supabase?.createClient) throw new Error('The Supabase library did not load. Check your internet connection and refresh.');
+  client = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: {persistSession:true, autoRefreshToken:true, detectSessionInUrl:false,
+      storageKey:`my-spots-auth:${new URL('../', import.meta.url).pathname}`},
+    global: {fetch: (input, init = {}) => fetch(input, {...init, signal: init.signal || AbortSignal.timeout(20000)})},
   });
+  store = createCloudStore(client, emit);
+  // Supabase callbacks must stay synchronous. UI schedules refresh separately.
+  client.auth.onAuthStateChange((_event, session) => store.setUser(session?.user || null));
+  const {data, error} = await client.auth.getSession();
+  if (error) throw error;
+  store.setUser(data.session?.user || null);
+  return getUser();
 }
-export function loadPins() {
-  const raw = localStorage.getItem(KEY);
-  return raw === null ? [] : validatePins(JSON.parse(raw));
+export async function signIn(email, password) {
+  if (!client) throw new Error('Supabase is not configured yet.');
+  const {data, error} = await client.auth.signInWithPassword({email, password});
+  if (error) throw error;
+  store.setUser(data.user);
 }
-function commit(pins) {
-  localStorage.setItem(KEY, JSON.stringify(validatePins(pins)));
-}
-export async function savePin(pin) {
-  const pins = loadPins();
-  const id = crypto.randomUUID();
-  commit([...pins, {...pin, id}]);
-  return id;
-}
-export async function deletePin(id) {
-  commit(loadPins().filter(p => p.id !== id));
-}
-export function importPins(data) {
-  const incoming = validatePins(data);
-  const merged = new Map(loadPins().map(p => [p.id, p]));
-  // Import never overwrites an existing pin with the same ID.
-  incoming.forEach(p => { if (!merged.has(p.id)) merged.set(p.id, p); });
-  commit([...merged.values()]);
-  return incoming.length;
+export async function signOut() {
+  if (!client) return;
+  const {error} = await client.auth.signOut({scope:'local'});
+  if (error) throw error;
+  store.setUser(null);
 }

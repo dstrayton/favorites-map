@@ -487,3 +487,17 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 .popup-heading {align-items:center;}
 
 #github-sync-note {font:11px/1.5 "DM Sans",sans-serif;color:#68796c;}
+
+#account-panel {position:fixed;z-index:1300;left:50%;top:50%;transform:translate(-50%,-45%);width:360px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 110px);overflow:auto;background:#fffaf3;border:1px solid #eee2d0;border-radius:26px;padding:28px;box-shadow:0 16px 70px #172d4640;}
+#account-panel[hidden] {display:none;}
+#account-panel .brand-heart {font-size:32px;}
+#account-panel h2 {font:400 30px/1.1 'DM Serif Display',Georgia,serif;margin:12px 0;}
+#account-panel p {font:12px/1.6 'DM Sans',sans-serif;color:#65756d;margin:10px 0;}
+#account-panel label {display:block;font-size:12px;margin:13px 0 6px;}
+#account-panel input {width:100%;padding:12px;border:1px solid #d8cfbf;border-radius:12px;background:#fffdf8;font-size:16px;}
+#sign-in-submit {margin-top:17px;width:100%;border:0;border-radius:13px;padding:13px;background:var(--coral);color:white;font-weight:600;cursor:pointer;}
+#account-panel small {font-size:10px;line-height:1.5;color:#8a9086;display:block;}
+#backup-menu[open] {z-index:1400;}
+#backup-bar {max-height:calc(100dvh - 110px);overflow:auto;}
+#cloud-sync-note {font-size:11px;line-height:1.5;color:#537064;}
+@media(max-width:700px) {#account-panel {transform:translate(-50%,-44%);padding:23px;}#sidebar-cloud-status {display:block;padding-top:7px;}}

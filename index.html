@@ -13,19 +13,22 @@
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.js"></script>
   </head>
   <body>
     <header id="topbar">
       <a href="./" id="home-link"><span class="brand-heart" aria-hidden="true">♥</span> My Spots</a>
       <details id="backup-menu">
-        <summary>↥ &nbsp; Back up my spots</summary>
+        <summary>Account & backups</summary>
         <div id="backup-bar">
-          <p>Saved in this browser. Export regularly to keep a backup.</p>
-          <p id="github-sync-note" role="status">Checking GitHub for saved pins…</p>
+          <p id="account-email">Sign in to your private collection.</p>
+          <p id="cloud-sync-note" role="status">Connecting to Supabase…</p>
           <div class="backup-actions">
-            <button id="export-pins" type="button">Export pins</button>
-            <button id="import-pins" type="button">Import backup</button>
-            <button id="load-repo-pins" type="button">Refresh GitHub pins</button>
+            <button id="refresh-cloud" type="button" disabled>Refresh cloud pins</button>
+            <button id="export-pins" type="button" disabled>Export backup</button>
+            <button id="import-pins" type="button" disabled>Import backup to cloud</button>
+            <button id="migrate-pins" type="button" disabled>Import old browser pins</button>
+            <button id="sign-out" type="button" disabled>Sign out</button>
             <input id="import-file" type="file" accept=".json,application/json" hidden>
           </div>
         </div>
@@ -56,11 +59,26 @@
           <p id="nearby-status" aria-live="polite" hidden></p>
           <p id="place-count" aria-live="polite">0 saved places</p>
           <div id="place-list"></div>
-          <p class="storage-note">Saved on this browser · Back up your favorites</p>
+          <p id="sidebar-cloud-status" class="storage-note" role="status">Private collection · Saved automatically to Supabase</p>
         </div>
       </aside>
-      <button id="floating-add-pin-btn">+ Add a spot</button>
+      <button id="floating-add-pin-btn" disabled>+ Add a spot</button>
     </div>
+
+    <section id="account-panel" aria-labelledby="sign-in-title">
+      <span class="brand-heart" aria-hidden="true">♥</span>
+      <h2 id="sign-in-title">Your favorites,<br>wherever you are.</h2>
+      <p>Sign in with the same account on your phone and laptop.</p>
+      <form id="sign-in-form">
+        <label for="sign-in-email">Email</label>
+        <input id="sign-in-email" type="email" autocomplete="username" required>
+        <label for="sign-in-password">Password</label>
+        <input id="sign-in-password" type="password" autocomplete="current-password" required>
+        <button id="sign-in-submit" type="submit" disabled>Sign in</button>
+      </form>
+      <p id="sign-in-message" role="status">Connecting…</p>
+      <small>First-time setup? Follow the included SETUP.md to create your account.</small>
+    </section>
 
     <div id="pin-modal" class="hidden">
       <div id="pin-modal-content" role="dialog" aria-modal="true" aria-labelledby="add-spot-title" tabindex="-1">
@@ -103,7 +121,7 @@
         <input type="file" id="pin-photos" accept="image/*" multiple disabled hidden />
 
         <button id="save-pin-btn" type="button">Save my spot <span aria-hidden="true">↗</span></button>
-        <p class="form-footnote">Just for your collection · Saved in this browser</p>
+        <p class="form-footnote">Private collection · Saved automatically to Supabase</p>
       </div>
     </div>
 
