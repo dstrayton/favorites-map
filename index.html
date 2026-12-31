@@ -2,13 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
-    <title>My Favorite Spots</title>
+    <title>My Spots</title>
+    <meta name="theme-color" content="#fffaf3">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="My Spots">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=2">
+    <link rel="manifest" href="./manifest.webmanifest">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="./src/style.css">
+    <link rel="stylesheet" href="./src/style.css?v=mobile-2">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -22,6 +28,7 @@
         <summary>Account & backups</summary>
         <div id="backup-bar">
           <p id="account-email">Sign in to your private collection.</p>
+          <p id="map-cloud-status" role="status">Connecting…</p>
           <p id="cloud-sync-note" role="status">Connecting to Supabase…</p>
           <div class="backup-actions">
             <button id="refresh-cloud" type="button" disabled>Refresh cloud pins</button>
@@ -37,31 +44,18 @@
 
     <div id="map-container">
       <div id="map"></div>
-      <aside id="places-panel" aria-label="Your saved places">
-        <div class="panel-heading">
-          <p class="eyebrow">YOUR PERSONAL COLLECTION</p>
-          <p id="location-status" role="status">Finding your location…</p>
-          <h1>Good places.<br>Great memories<span>.</span></h1>
-          <button id="toggle-places" type="button" aria-expanded="true" aria-controls="places-content">Hide list</button>
-        </div>
-        <div id="places-content">
-          <label class="search-label" for="place-search">Search your saved places</label>
-          <input id="place-search" type="search" placeholder="Find a favorite…" autocomplete="off">
-          <div class="place-filters" role="group" aria-label="Filter places">
-            <button type="button" data-filter="all" aria-pressed="true">All</button>
-            <button type="button" data-filter="food" aria-pressed="false">Food</button>
-            <button type="button" data-filter="activity" aria-pressed="false">Activities</button>
-          </div>
-          <div class="nearby-buttons" role="group" aria-label="Saved places nearby">
-            <button id="nearby-food" type="button" aria-pressed="false">⌖ Nearby food</button>
-            <button id="nearby-activity" type="button" aria-pressed="false">⌖ Nearby activities</button>
-          </div>
-          <p id="nearby-status" aria-live="polite" hidden></p>
-          <p id="place-count" aria-live="polite">0 saved places</p>
-          <div id="place-list"></div>
-          <p id="sidebar-cloud-status" class="storage-note" role="status">Private collection · Saved automatically to Supabase</p>
-        </div>
-      </aside>
+      <div class="map-location-tools">
+        <button id="locate-me" type="button" aria-label="Center the map on my location">⌖</button>
+        <p id="location-status" role="status">Finding your location…</p>
+      </div>
+      <div id="bottom-map-controls">
+        <p id="map-filter-status" role="status">Sign in to see your places.</p>
+        <nav class="map-filter-dock" aria-label="Filter saved places">
+          <button id="show-all" type="button" aria-pressed="true">All spots</button>
+          <button id="nearby-food" type="button" aria-pressed="false">Nearby food</button>
+          <button id="nearby-activity" type="button" aria-pressed="false">Nearby activities</button>
+        </nav>
+      </div>
       <button id="floating-add-pin-btn" disabled>+ Add a spot</button>
     </div>
 
@@ -85,7 +79,7 @@
         <button id="close-modal" type="button" aria-label="Close add a spot">×</button>
         <div class="form-intro"><h2 id="add-spot-title">Add a Spot</h2></div>
 
-        <label for="pin-address">Find your place <span class="field-required">Required</span></label>
+        <label for="pin-address">Find your place <span id="address-requirement" class="field-required">Required</span></label>
         <div id="address-wrapper">
           <div id="address-row">
             <input type="text" id="pin-address" placeholder="Place name or street address" autocomplete="off" />
@@ -107,6 +101,7 @@
         <fieldset id="meal-options" hidden>
           <legend>What kind of food stop?</legend>
           <div class="meal-choices">
+            <label><input type="radio" name="meal" value=""><span>🍴<small>Any meal</small></span></label>
             <label><input type="radio" name="meal" value="breakfast"><span>☕<small>Breakfast</small></span></label>
             <label><input type="radio" name="meal" value="lunch"><span>🥪<small>Lunch</small></span></label>
             <label><input type="radio" name="meal" value="dinner"><span>🍽<small>Dinner</small></span></label>
@@ -125,6 +120,6 @@
       </div>
     </div>
 
-    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="./src/main.js?v=mobile-2"></script>
   </body>
 </html>

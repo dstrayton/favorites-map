@@ -1,37 +1,60 @@
-import { savePin, loadPins, deletePin, importPins, initializeCloud, onCloudChange,
-  getUser, refreshCloudPins, readOldBrowserPins, signIn, signOut } from "./storage.js";
+import { savePin, updatePin, loadPins, deletePin, importPins, initializeCloud, onCloudChange,
+  getUser, refreshCloudPins, readOldBrowserPins, signIn, signOut } from "./storage.js?v=mobile-2";
 
 const placeRecords = new Map();
 let activeFilter = "all";
-let searchText = "";
 let nearbyCenter = null;
 const nearbyRadiusMeters = 16093.44;
 
 const map = L.map("map").setView([39.4143, -77.4105], 12);
 
-// Ask the browser for location once on opening; the map stays usable during the request.
+// Position is displayed on the map only and never saved as a place.
 let currentLocation = null;
+let locationDot = null;
+let locationWatch = null;
 let hasMovedMap = false;
-map.on("dragstart zoomstart", event => { if (!appMovingMap) hasMovedMap = true; });
 let appMovingMap = false;
-function centerOnLocation(coords) {
-  currentLocation = {lat:coords.latitude, lng:coords.longitude};
-  if (!hasMovedMap) {
+let didCenterOnLocation = false;
+map.on("dragstart zoomstart", () => { if (!appMovingMap) hasMovedMap = true; });
+function receiveLocation(position, forceCenter = false) {
+  currentLocation = {lat:position.coords.latitude, lng:position.coords.longitude};
+  if (locationDot) locationDot.setLatLng(currentLocation);
+  else locationDot = L.circleMarker(currentLocation, {
+    radius:8, color:"#ffffff", weight:3, fillColor:"#3c8bf2", fillOpacity:1,
+    className:"my-location-dot",
+  }).addTo(map).bindTooltip("Your approximate location");
+  document.getElementById("location-status").textContent = "Your location";
+  if (forceCenter || (!didCenterOnLocation && !hasMovedMap)) {
     appMovingMap = true;
-    map.setView([currentLocation.lat, currentLocation.lng], 13);
+    map.setView(currentLocation, 13);
     appMovingMap = false;
   }
+  didCenterOnLocation = true;
 }
-if (navigator.geolocation) {
+function locationFailed() {
+  if (locationDot) { map.removeLayer(locationDot); locationDot = null; }
+  currentLocation = null;
+  document.getElementById("location-status").textContent = "Location unavailable · nearby uses map center";
+}
+function startLocationWatch() {
+  if (!navigator.geolocation || locationWatch !== null || document.hidden) return;
+  locationWatch = navigator.geolocation.watchPosition(position => receiveLocation(position), locationFailed,
+    {enableHighAccuracy:true, maximumAge:30000, timeout:15000});
+}
+function requestLocation(forceCenter = false) {
+  if (!navigator.geolocation) { locationFailed(); return; }
+  document.getElementById("location-status").textContent = "Finding your location…";
   navigator.geolocation.getCurrentPosition(position => {
-    centerOnLocation(position.coords);
-    document.getElementById("location-status").textContent = hasMovedMap ? "Location ready for nearby filters" : "Centered near you";
-  }, () => {
-    document.getElementById("location-status").textContent = "Location unavailable · nearby uses the map center";
-  }, {enableHighAccuracy:false, timeout:10000, maximumAge:300000});
-} else {
-  document.getElementById("location-status").textContent = "Showing Frederick";
+    receiveLocation(position, forceCenter); startLocationWatch();
+  }, locationFailed, {enableHighAccuracy:true, maximumAge:30000, timeout:15000});
 }
+document.getElementById("locate-me").addEventListener("click", () => requestLocation(true));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && locationWatch !== null) {
+    navigator.geolocation.clearWatch(locationWatch); locationWatch = null;
+  } else if (!document.hidden && currentLocation) startLocationWatch();
+});
+requestLocation();
 
 // Recolor the simple Positron geometry with a warm, restrained palette.
 async function initializeBasemap() {
@@ -100,6 +123,7 @@ function escapeHTML(value) {
   el.textContent = String(value ?? "");
   return el.innerHTML;
 }
+let editingPinId = null;
 let pendingLatLng = null;
 let selectedCategory = null;
 let selectedMeal = null;
@@ -116,6 +140,7 @@ const addressStatus = document.getElementById("address-status");
 const suggestionsBox = document.getElementById("address-suggestions");
 
 floatingAddBtn.addEventListener("click", () => {
+  resetForm();
   pendingLatLng = null;
   openModal();
 });
@@ -235,6 +260,10 @@ modal.addEventListener("keydown", event => {
 });
 
 function resetForm() {
+  editingPinId = null;
+  document.getElementById("add-spot-title").textContent = "Add a Spot";
+  document.getElementById("address-requirement").textContent = "Required";
+  saveBtn.innerHTML = 'Save my spot <span aria-hidden="true">↗</span>';
   searchVersion++;
   pendingLatLng = null;
   document.getElementById("pin-name").value = "";
@@ -265,7 +294,7 @@ catButtons.forEach((btn) => {
 });
 
 document.querySelectorAll('input[name="meal"]').forEach(input => {
-  input.addEventListener("change", () => { selectedMeal = input.value; });
+  input.addEventListener("change", () => { selectedMeal = input.value || null; });
 });
 
 // Save pin
@@ -296,14 +325,15 @@ saveBtn.addEventListener("click", async () => {
   saveBtn.disabled = true;
 
   try {
-    await savePin(pin);
+    if (editingPinId) await updatePin(editingPinId, pin);
+    else await savePin(pin);
     closeModal();
   } catch (err) {
     console.error(err);
     alert(`This spot was not confirmed saved. ${err.message || "Check your connection and try again."}`);
   }
 
-  saveBtn.innerHTML = 'Save my spot <span aria-hidden="true">↗</span>';
+  saveBtn.innerHTML = `${editingPinId ? 'Save changes' : 'Save my spot'} <span aria-hidden="true">↗</span>`;
   closeModalBtn.disabled = false;
   saveBtn.disabled = false;
 });
@@ -327,15 +357,17 @@ function addPinToMap(pin) {
       </div>
       <p class="popup-description">${escapeHTML(pin.description || "A favorite worth coming back to.")}</p>
       <div class="popup-footer"><span>Saved to My Spots</span>
-        <button class="delete-pin-btn" type="button">Delete spot</button>
+        <div class="popup-actions"><button class="edit-pin-btn" type="button">Edit spot</button>
+        <button class="delete-pin-btn" type="button">Delete</button></div>
       </div>
     </article>
-  `, {className:"favorite-popup", maxWidth:340, minWidth:250, autoPanPaddingTopLeft: window.innerWidth > 700 ? [385, 24] : [20, 70], autoPanPaddingBottomRight: [20, 30]});
+  `, {className:"favorite-popup", maxWidth:340, minWidth:250, autoPanPaddingTopLeft: [20, 85], autoPanPaddingBottomRight: [20, 115]});
 
   placeRecords.set(pin.id, {pin, marker});
   renderPlaces();
 
   marker.on("popupopen", () => {
+    marker.getPopup().getElement().querySelector(".edit-pin-btn").addEventListener("click", () => editExistingPin(pin.id));
     const btn = marker.getPopup().getElement().querySelector(".delete-pin-btn");
     if (btn) {
       btn.addEventListener("click", async () => {
@@ -384,81 +416,53 @@ importFile.addEventListener("change", async () => {
   } catch (err) { showStorageError(err); }
   finally { importFile.value = ""; }
 });
-// Sidebar search and filters share one source of truth with the map markers.
+// Apply the bottom filters to map markers; no collection sidebar.
 function renderPlaces() {
-  const list = document.getElementById("place-list");
-  list.replaceChildren();
   let shown = 0;
   for (const {pin, marker} of placeRecords.values()) {
-    const isNearby = !nearbyCenter || distanceMeters(nearbyCenter, pin) <= nearbyRadiusMeters;
-    const matches = isNearby && (activeFilter === "all" || pin.category === activeFilter) &&
-      `${pin.name} ${pin.description} ${placeVisual(pin).label}`.toLowerCase().includes(searchText);
-    if (!matches) {
-      if (map.hasLayer(marker)) map.removeLayer(marker);
-      continue;
-    }
-    if (!map.hasLayer(marker)) marker.addTo(map);
-    shown++;
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = `place-card ${pin.category} ${placeVisual(pin).theme}`;
-    const badge = document.createElement("span");
-    badge.className = "place-badge";
-    badge.innerHTML = placeIcon(pin);
-    badge.setAttribute("aria-hidden", "true");
-    const text = document.createElement("span");
-    text.className = "place-card-text";
-    const title = document.createElement("strong");
-    title.textContent = pin.name;
-    const meta = document.createElement("span");
-    meta.className = "place-meta";
-    const category = document.createElement("span");
-    category.className = "place-category";
-    category.textContent = placeVisual(pin).label;
-    meta.append(category);
-    text.append(title, meta);
-    const arrow = document.createElement("span");
-    arrow.textContent = "›";
-    arrow.className = "place-arrow";
-    card.append(badge, text, arrow);
-    card.addEventListener("click", () => {
-      // Allow room for the floating panel when centering the selected marker.
-      map.setView([pin.lat, pin.lng], Math.max(map.getZoom(), 14));
-      if (window.matchMedia("(min-width: 701px)").matches) map.panBy([-180, 0], {animate:false});
-      marker.openPopup();
-    });
-    list.append(card);
+    const nearby = !nearbyCenter || distanceMeters(nearbyCenter, pin) <= nearbyRadiusMeters;
+    const matches = nearby && (activeFilter === "all" || pin.category === activeFilter);
+    if (matches) { if (!map.hasLayer(marker)) marker.addTo(map); shown++; }
+    else if (map.hasLayer(marker)) map.removeLayer(marker);
   }
-  const total = placeRecords.size;
-  document.getElementById("place-count").textContent = shown === total ?
-    `${total} saved ${total === 1 ? "place" : "places"}` : `${shown} of ${total} saved places`;
-  if (!shown) {
-    const empty = document.createElement("p");
-    empty.className = "empty-places";
-    empty.textContent = !getUser() ? "Sign in to see your private places." : nearbyCenter ? "No saved spots here yet. Try All to see your full collection." : total ? "No matches yet. Try another search or category." : "Your next favorite starts here. Tap + Add a spot to save your first place.";
-    list.append(empty);
-  }
+  const status = document.getElementById("map-filter-status");
+  status.textContent = !getUser() ? "Sign in to see your places." : nearbyCenter ?
+    `${shown} saved ${activeFilter === "food" ? "food spots" : "activities"} within 10 miles of ${currentLocation ? "you" : "map center"}` :
+    `${shown} saved ${shown === 1 ? "spot" : "spots"}`;
 }
-document.getElementById("place-search").addEventListener("input", event => {
-  searchText = event.target.value.trim().toLowerCase();
+function clearNearby() {
+  nearbyCenter = null; activeFilter = "all";
+  document.getElementById("show-all").setAttribute("aria-pressed", "true");
+  document.querySelectorAll(".map-filter-dock button:not(#show-all)").forEach(button => button.setAttribute("aria-pressed", "false"));
   renderPlaces();
-});
-document.querySelectorAll("[data-filter]").forEach(button => {
-  button.addEventListener("click", () => {
-    nearbyCenter = null;
-    document.getElementById("nearby-status").hidden = true;
-    document.querySelectorAll(".nearby-buttons button").forEach(b => b.setAttribute("aria-pressed", "false"));
-    activeFilter = button.dataset.filter;
-    document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-    renderPlaces();
+}
+document.getElementById("show-all").addEventListener("click", clearNearby);
+function editExistingPin(id) {
+  const pin = placeRecords.get(id)?.pin;
+  if (!pin) return;
+  map.closePopup();
+  resetForm();
+  editingPinId = pin.id;
+  pendingLatLng = {lat:pin.lat, lng:pin.lng};
+  selectedCategory = pin.category;
+  selectedMeal = pin.meal || null;
+  document.getElementById("pin-name").value = pin.name;
+  document.getElementById("pin-description").value = pin.description;
+  document.getElementById("add-spot-title").textContent = "Edit a Spot";
+  document.getElementById("address-requirement").textContent = "Search only to move this pin";
+  addressStatus.textContent = "✓ Keeping the existing location. Search for a new address to move it.";
+  addressStatus.className = "found";
+  catButtons.forEach(button => {
+    const selected = button.dataset.category === pin.category;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
   });
-});
-document.getElementById("toggle-places").addEventListener("click", event => {
-  const content = document.getElementById("places-content");
-  content.hidden = !content.hidden;
-  event.currentTarget.setAttribute("aria-expanded", String(!content.hidden));
-  event.currentTarget.textContent = content.hidden ? "Show list" : "Hide list";
-});
+  document.getElementById("meal-options").hidden = pin.category !== "food";
+  document.querySelectorAll('input[name="meal"]').forEach(input => input.checked = input.value === (selectedMeal || ""));
+  saveBtn.innerHTML = 'Save changes <span aria-hidden="true">↗</span>';
+  openModal();
+  document.getElementById("pin-name").focus();
+}
 L.control.zoom({position:"bottomright"}).addTo(map);
 map.zoomControl.remove();
 
@@ -483,14 +487,9 @@ function showNearby(category) {
   const center = currentLocation || map.getCenter();
   nearbyCenter = {lat:center.lat, lng:center.lng};
   activeFilter = category;
-  searchText = "";
-  document.getElementById("place-search").value = "";
-  document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", "false"));
+  document.getElementById("show-all").setAttribute("aria-pressed", "false");
   document.getElementById("nearby-food").setAttribute("aria-pressed", String(category === "food"));
   document.getElementById("nearby-activity").setAttribute("aria-pressed", String(category === "activity"));
-  const status = document.getElementById("nearby-status");
-  status.hidden = false;
-  status.textContent = `Saved spots within 10 miles of ${currentLocation ? "your location" : "the map center"}. Select All to clear.`;
   appMovingMap = true;
   map.setView([nearbyCenter.lat, nearbyCenter.lng], 11);
   appMovingMap = false;
@@ -541,7 +540,7 @@ onCloudChange(event => {
   if (event.type === "status") {
     const note = document.getElementById("cloud-sync-note");
     note.textContent = event.message;
-    document.getElementById("sidebar-cloud-status").textContent = event.error ? "Cloud unavailable · Check Account & backups" : event.message;
+    document.getElementById("map-cloud-status").textContent = event.error ? "Cloud unavailable · Check Account & backups" : event.message;
   }
 });
 document.getElementById("sign-in-form").addEventListener("submit", async event => {
@@ -585,5 +584,5 @@ initializeCloud().then(user => {
   updateAccountUI(null);
   document.getElementById("sign-in-message").textContent = err.message;
   document.getElementById("cloud-sync-note").textContent = err.message;
-  document.getElementById("sidebar-cloud-status").textContent = "Supabase setup needed · See Account & backups";
+  document.getElementById("map-cloud-status").textContent = "Supabase setup needed · See Account & backups";
 });

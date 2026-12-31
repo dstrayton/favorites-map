@@ -64,6 +64,18 @@ export function createCloudStore(client, emit = () => {}) {
       pins = [...pins.filter(p => p.id !== stored.id), stored]; report('data');
       return stored.id;
     }),
+    update: (id, pin) => serialize(async (actor, current) => {
+      const clean = validatePins([{...pin, id}])[0];
+      // Preserve the identity and owner; edit fields on the existing row only.
+      const {name, lat, lng, category, description, meal} = clean;
+      const {data, error} = await client.from('pins').update({name, lat, lng, category, description, meal})
+        .eq('user_id', actor.id).eq('id', id)
+        .select('id,name,lat,lng,category,description,meal').single();
+      if (error) throw error;
+      current(); const stored = validatePins([data])[0];
+      pins = pins.map(existing => existing.id === id ? stored : existing);
+      report('data'); return stored.id;
+    }),
     remove: id => serialize(async (actor, current) => {
       const {error} = await client.from('pins').delete().eq('user_id', actor.id).eq('id', id);
       if (error) throw error;

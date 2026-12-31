@@ -501,3 +501,33 @@ body, button, input, textarea {font-family:'DM Sans',sans-serif; color:var(--ink
 #backup-bar {max-height:calc(100dvh - 110px);overflow:auto;}
 #cloud-sync-note {font-size:11px;line-height:1.5;color:#537064;}
 @media(max-width:700px) {#account-panel {transform:translate(-50%,-44%);padding:23px;}#sidebar-cloud-status {display:block;padding-top:7px;}}
+
+/* Map-first phone layout. The basemap's style is unchanged. */
+.breakfast,.lunch,.dinner,.food {--spot:#76628f;--spot-light:#eee3f5;}
+#topbar {padding-top:env(safe-area-inset-top,0px);height:calc(80px + env(safe-area-inset-top,0px));}
+.map-location-tools {position:absolute;left:18px;top:20px;z-index:600;display:flex;gap:8px;align-items:center;max-width:55%;}
+#locate-me {width:43px;height:43px;flex-shrink:0;border:1px solid #e5dbce;border-radius:15px;background:#fffaf3;color:#3c8bf2;font-size:27px;cursor:pointer;box-shadow:0 3px 12px #1b302d16;}
+#location-status {margin:0;background:#fffaf3ed;border-radius:14px;padding:7px 10px;font:10px/1.4 'DM Sans',sans-serif;color:#677a72;box-shadow:0 2px 10px #1b302d0a;}
+.my-location-dot {filter:drop-shadow(0 1px 5px #2769bc66);}
+#bottom-map-controls {position:absolute;z-index:650;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 24px);text-align:center;}
+#map-filter-status {display:table;margin:0 auto 8px;padding:5px 12px;border-radius:20px;background:#fffaf3ee;font:10px/1.5 'DM Sans',sans-serif;color:#62756b;box-shadow:0 2px 8px #243a3010;}
+.map-filter-dock {display:flex;gap:6px;padding:7px;background:#fffaf3f7;border:1px solid #e7ddce;border-radius:24px;box-shadow:0 6px 24px #203a3025;}
+.map-filter-dock button {border:0;background:transparent;color:#68796f;border-radius:18px;padding:13px 18px;font:600 12px 'DM Sans',sans-serif;cursor:pointer;white-space:nowrap;min-height:44px;}
+.map-filter-dock button[aria-pressed="true"] {background:#e8e1ef;color:#69537f;}
+#nearby-activity[aria-pressed="true"] {background:#dfefe8;color:#287b70;}
+.popup-actions {display:flex;align-items:center;gap:8px;}
+.edit-pin-btn {border:0;border-radius:13px;padding:7px 11px;color:#6d5684;background:#eee5f4;font:600 11px 'DM Sans',sans-serif;cursor:pointer;min-height:36px;}
+.leaflet-control-zoom {margin-bottom:125px!important;}
+#floating-add-pin-btn {min-height:44px;}
+#pin-modal-content {padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
+@media(max-width:700px) {
+ #topbar {height:calc(68px + env(safe-area-inset-top,0px));padding-left:16px;padding-right:16px;}
+ .map-location-tools {left:12px;top:15px;gap:6px;max-width:51%;}
+ #location-status {font-size:9px;padding:6px 8px;}
+ #locate-me {width:40px;height:40px;}
+ #bottom-map-controls {bottom:calc(22px + env(safe-area-inset-bottom,0px));}
+ .map-filter-dock {padding:6px;gap:2px;border-radius:22px;}
+ .map-filter-dock button {padding:12px 11px;font-size:11px;}
+ .leaflet-control-zoom {margin-bottom:135px!important;}
+ #account-panel {top:48%;}
+}

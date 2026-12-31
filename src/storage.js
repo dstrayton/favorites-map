@@ -1,5 +1,5 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { createCloudStore } from './cloud-store.js';
+import { createCloudStore } from './cloud-store.js?v=mobile-2';
 import { validatePins } from './validation.js';
 
 let client = null, store = null;
@@ -10,6 +10,7 @@ export const getUser = () => store?.getUser() || null;
 export const loadPins = () => store?.loadPins() || [];
 const ready = () => { if (!store) throw new Error('Complete the Supabase setup and sign in first.'); return store; };
 export const savePin = pin => ready().save(pin);
+export const updatePin = (id, pin) => ready().update(id, pin);
 export const deletePin = id => ready().remove(id);
 export const importPins = data => ready().import(data);
 export const refreshCloudPins = () => ready().refresh();
